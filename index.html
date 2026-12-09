@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D 個人大腦｜神經知識星圖</title>
+  <style>
+    :root {
+      --bg: #030612;
+      --panel: rgba(10, 17, 36, 0.72);
+      --border: rgba(110, 180, 255, 0.24);
+      --text: #eaf2ff;
+      --muted: #8fa6cc;
+      --accent: #4deeea;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #09132c 0%, #030612 70%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Segoe UI", sans-serif;
+    }
+    #canvas-container { position: fixed; inset: 0; z-index: 1; }
+
+    /* Top HUD */
+    .hud-top {
+      position: fixed; top: 18px; left: 20px; right: 20px; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      pointer-events: none;
+    }
+    .brand {
+      pointer-events: auto;
+      background: var(--panel); backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px 16px; display: flex; align-items: center; gap: 12px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+    .pulse-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+      animation: breathe 2s infinite ease-in-out;
+    }
+    @keyframes breathe { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.4);opacity:0.5} }
+    .brand h1 { font-size: 15px; font-weight: 600; letter-spacing: 0.5px; }
+    .brand small { display: block; font-size: 11px; color: var(--muted); }
+
+    .controls-bar {
+      pointer-events: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .search-box {
+      background: var(--panel); backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 8px 14px; color: var(--text); font-size: 13px; width: 220px; outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .search-box:focus { border-color: var(--accent); box-shadow: 0 0 16px rgba(77,238,234,0.25); }
+    .btn {
+      background: var(--panel); backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: 12px;
+      color: var(--text); padding: 8px 13px; font-size: 12.5px; cursor: pointer;
+      transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { border-color: var(--accent); background: rgba(20, 36, 72, 0.85); transform: translateY(-1px); }
+    .btn.active { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 14px rgba(77,238,234,0.25); }
+
+    /* Bottom Category Pills */
+    .hud-bottom {
+      position: fixed; bottom: 20px; left: 20px; right: 20px; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      pointer-events: none;
+    }
+    .pills {
+      pointer-events: auto; display: flex; gap: 8px; flex-wrap: wrap; max-width: 75%;
+    }
+    .pill {
+      background: var(--panel); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 13px; font-size: 12px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; color: var(--muted);
+      transition: all 0.2s;
+    }
+    .pill:hover, .pill.active { color: var(--text); border-color: rgba(255,255,255,0.45); }
+    .pill-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .hint {
+      pointer-events: auto; font-size: 11.5px; color: var(--muted);
+      background: var(--panel); padding: 7px 12px; border-radius: 10px; border: 1px solid var(--border);
+    }
+
+    /* Hover Tooltip */
+    #tooltip {
+      position: fixed; z-index: 20; pointer-events: none; opacity: 0;
+      background: rgba(8, 14, 30, 0.92); backdrop-filter: blur(12px);
+      border: 1px solid var(--accent); border-radius: 10px;
+      padding: 8px 12px; max-width: 260px; transition: opacity 0.15s;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.6);
+    }
+    #tooltip .tt-cat { font-size: 10.5px; color: var(--accent); margin-bottom: 2px; }
+    #tooltip .tt-title { font-size: 12.5px; font-weight: 600; line-height: 1.35; }
+
+    /* Right Inspector Drawer */
+    #drawer {
+      position: fixed; top: 80px; right: 20px; bottom: 76px; width: 350px; z-index: 15;
+      background: rgba(8, 15, 34, 0.84); backdrop-filter: blur(22px);
+      border: 1px solid var(--border); border-radius: 18px;
+      padding: 20px; display: flex; flex-direction: column; gap: 14px;
+      transform: translateX(400px); transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: -12px 12px 40px rgba(0,0,0,0.6); overflow-y: auto;
+    }
+    #drawer.open { transform: translateX(0); }
+    .drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .badge {
+      display: inline-block; font-size: 11px; padding: 3px 9px; border-radius: 999px;
+      background: rgba(77,238,234,0.14); border: 1px solid rgba(77,238,234,0.4); color: var(--accent);
+    }
+    .close-btn {
+      background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; line-height: 1;
+    }
+    .close-btn:hover { color: var(--text); }
+    #drawer h2 { font-size: 17px; line-height: 1.45; font-weight: 600; }
+    .meta-row { font-size: 12px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
+    .summary-box {
+      font-size: 13px; line-height: 1.65; color: #d5e2f7;
+      background: rgba(255,255,255,0.04); border-radius: 12px; padding: 12px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag {
+      font-size: 11px; padding: 3px 8px; border-radius: 6px;
+      background: rgba(143,166,204,0.12); color: #b7c9e8;
+    }
+    .open-link {
+      margin-top: auto; text-align: center; text-decoration: none;
+      background: linear-gradient(135deg, #00d2ff 0%, #3a7bd5 100%);
+      color: #030612; font-weight: 700; font-size: 13.5px; padding: 11px 16px;
+      border-radius: 12px; transition: filter 0.2s, transform 0.2s;
+    }
+    .open-link:hover { filter: brightness(1.12); transform: translateY(-1px); }
+    .neighbors-title { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .neighbor-item {
+      font-size: 12px; padding: 7px 10px; border-radius: 8px; cursor: pointer;
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+      transition: border-color 0.2s;
+    }
+    .neighbor-item:hover { border-color: var(--accent); }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div class="hud-top">
+    <div class="brand">
+      <div class="pulse-dot"></div>
+      <div>
+        <h1>個人大腦｜3D 神經知識星圖</h1>
+        <small id="status-text">載入神經網路中...</small>
+      </div>
+    </div>
+    <div class="controls-bar">
+      <input id="search" class="search-box" type="text" placeholder="搜尋神經元、標籤、法規… (/)" />
+      <button id="btn-mode" class="btn active">🧠 大腦星圖</button>
+      <button id="btn-pulse" class="btn">⚡ 腦波脈衝</button>
+      <button id="btn-rotate" class="btn active">🔄 自動巡航</button>
+      <button id="btn-sync" class="btn">☁️ 同步館藏</button>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div id="pills" class="pills"></div>
+    <div class="hint">拖曳旋轉 360°｜滾輪縮放｜點擊神經元聚焦檢視</div>
+  </div>
+
+  <div id="tooltip">
+    <div class="tt-cat"></div>
+    <div class="tt-title"></div>
+  </div>
+
+  <aside id="drawer">
+    <div class="drawer-head">
+      <span id="d-cat" class="badge"></span>
+      <button id="d-close" class="close-btn">&times;</button>
+    </div>
+    <h2 id="d-title"></h2>
+    <div class="meta-row">
+      <span id="d-id"></span>
+      <span id="d-date"></span>
+      <span id="d-status"></span>
+    </div>
+    <div id="d-summary" class="summary-box"></div>
+    <div id="d-tags" class="tags"></div>
+    <div class="neighbors-title">🔗 關聯神經突觸</div>
+    <div id="d-neighbors" style="display:flex;flex-direction:column;gap:6px;"></div>
+    <a id="d-link" class="open-link" href="#" target="_blank" rel="noopener">開啟原始資料 ↗</a>
+  </aside>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    const SHEET_ID = '1fG1zWDgGUuRSaa16Cc7WQ0esDrQ9SpXol_FH95yUeeg';
+    const SHEET_NAME = '館藏總目錄';
+
+    const CATEGORY_COLORS = {
+      '生醫與法規深度研究': 0x4deeea,
+      '專案與展會資料夾': 0x74ee15,
+      'Granola 會議紀錄': 0xb57edc,
+      'DeepTech 趨勢日報': 0xffe700,
+      'NotebookLM 文獻庫': 0xff6b9d,
+      '個人週報與系統': 0x5da9ff
+    };
+    const FALLBACK_COLORS = [0x4deeea, 0x74ee15, 0xb57edc, 0xffe700, 0xff6b9d, 0x5da9ff, 0xff9f43];
+
+    const FALLBACK_DATA = [
+      { id:'KB-131', cat:'生醫與法規深度研究', title:'生醫與法規持續深度研究報告｜BioMed & Regulatory Living Report', date:'2026-12-07', tags:'生醫與法規,器官晶片,外泌體,TFDA,FDA,EU MDR', summary:'整合生物晶片、器官晶片、外泌體與智慧醫材內部專案，持續追蹤歐盟（MDR/IVDR/EUDAMED/EMA）、美國（FDA NAMs/ISTAND/CBER）與台灣（TFDA T-RMAT/健保）法規動態。', url:'https://docs.google.com/document/d/1ZeImCtsJMLckJwOSCD5KIn2STmQtAJS5NI3UvAJJyHg/edit?usp=drivesdk', status:'進行中' },
+      { id:'KB-130', cat:'個人週報與系統', title:'個人每週深度研究總報｜Living Deep Research Report', date:'2026-12-07', tags:'深度研究,跨領域,每週自動更新,知識庫', summary:'跨領域整合個人新筆記、Granola 會議與最新科技網路脈動之活體週報。', url:'https://docs.google.com/document/d/1YPe5YzzTlY_-Ccp_KuQ9qiO6ARio2slkx8lyuXDqtd8/edit?usp=drivesdk', status:'進行中' },
+      { id:'KB-129', cat:'NotebookLM 文獻庫', title:'Biochips and Human Emulation (53 份文獻)', date:'2026-12-06', tags:'器官晶片,微流體,Emulate,ISTAND,市場規模', summary:'涵蓋全球器官晶片市場 CAGR 37.7%、Emulate Liver-Chip S1 與 FDA ISTAND、CN Bio 等 53 份深度文獻。', url:'https://notebooklm.google.com/notebook/c341dab9-354c-4ea5-9896-1c308ae3e4b2', status:'已歸檔' },
+      { id:'KB-105', cat:'Granola 會議紀錄', title:'成大涂庭源｜QL Platform 3D 培養與器官晶片會議審', date:'2026-10-21', tags:'器官晶片,成大,RUO,水膠,微孔陣列', summary:'5x5/10x10 微孔陣列結合動態灌流與水膠薄膜，台灣專利獲證、近期走 RUO 試劑盒商轉。', url:'https://docs.google.com/document/d/1OzIE6gkmmalL8YxVfdN2TppqNJSzuD06BhaZXCq9Fho/edit?usp=drivesdk', status:'追蹤中' },
+      { id:'KB-108', cat:'Granola 會議紀錄', title:'德國 Fraunhofer IGB｜TIRS 外泌體分選技術交流', date:'2026-11-16', tags:'外泌體,TIRS,德國MDR,微流體,台德合作', summary:'全內反射散射（15 nm 解析）與晶圓級外泌體分選晶片互補合作，須注意德國 MDR 外泌體法規邊界。', url:'https://docs.google.com/document/d/1nNnVb6UPH6_ZysCUNsbsEVQKRf6XHTb2knptfBTxM6A/edit?usp=drivesdk', status:'追蹤中' },
+      { id:'KB-112', cat:'專案與展會資料夾', title:'北醫智慧細胞工程｜多孔 PET 膜與 RhE / BBB 器官晶片', date:'2026-12-06', tags:'器官晶片,細胞片層,OECD,北醫,CDMO', summary:'第一曲線 RhE 表皮替代模型，第二曲線 BBB 與腸道晶片，第三曲線延伸細胞片層再生醫療。', url:'https://drive.google.com/file/d/1oLbLnSyTBWAqPNhX1Pb2p4uNoAkK7kKn/view?usp=drivesdk', status:'已歸檔' },
+      { id:'KB-113', cat:'專案與展會資料夾', title:'北醫 FLOURISHE｜乳癌智慧預後 AI 平台', date:'2026-12-06', tags:'SaMD,AI醫材,乳癌,健保P4P,北醫', summary:'雙和 AUC 0.81、奇美 n=3694 AUC 0.76，目標對接 2026 年健保乳癌論質計酬方案。', url:'https://drive.google.com/file/d/1EG03TNjXfSTg-8T7TR4lqpdcBzy7SwKd/view?usp=drivesdk', status:'已歸檔' },
+      { id:'KB-114', cat:'專案與展會資料夾', title:'北科大安芯醫伴｜雙波長紅外線非侵入式血糖模組', date:'2026-12-06', tags:'非侵入式血糖,Edge AI,TFDA,ISO13485,長照', summary:'實驗室 R2=0.9628，規劃 2027 切入長照 3.0、2028 申請 TFDA 醫療器材查驗登記。', url:'https://drive.google.com/file/d/1I5PO5PlFKNDNRUueTZ_nua3jC-ai9TtW/view?usp=drivesdk', status:'已歸檔' },
+      { id:'KB-088', cat:'DeepTech 趨勢日報', title:'歐盟 EUDAMED 首四模組強制與 FDA 生成式 AI 討論文件', date:'2026-11-25', tags:'EU MDR,EUDAMED,FDA,生成式AI,法規', summary:'歐盟 EUDAMED 自 2026-05-28 強制使用首四模組；FDA 推動生成式 AI 醫材與 PCCP 監管。', url:'https://docs.google.com/spreadsheets/d/1fG1zWDgGUuRSaa16Cc7WQ0esDrQ9SpXol_FH95yUeeg/edit', status:'已歸檔' },
+      { id:'KB-115', cat:'專案與展會資料夾', title:'2026 MEDICA & 荷蘭 Erasmus MC 臨床合作脈絡', date:'2026-11-20', tags:'MEDICA,Erasmus MC,歐洲臨床,外泌體,醫材出海', summary:'歐洲醫療展會與頂尖醫學中心臨床驗證資源整合。', url:'https://docs.google.com/document/d/1USTB51xCmOpBEhTfV9Y0O5EI9y4XA7HOMvrFGu9H1fQ/edit?usp=drivesdk', status:'追蹤中' }
+    ];
+
+    // --- Three.js Scene Setup ---
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x030612, 0.0085);
+
+    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 400);
+    camera.position.set(0, 8, 42);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      1.15, 0.55, 0.18
+    );
+    composer.addPass(bloomPass);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.45;
+    controls.minDistance = 8;
+    controls.maxDistance = 95;
+
+    // --- 1,800-point Glowing Brain Cortex Shell ---
+    function createBrainCortexShell() {
+      const count = 1800;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const c1 = new THREE.Color(0x1f6feb);
+      const c2 = new THREE.Color(0x4deeea);
+      for (let i = 0; i < count; i++) {
+        const hemi = i % 2 === 0 ? 1 : -1;
+        const u = Math.random();
+        const v = Math.random();
+        const theta = u * Math.PI * 2;
+        const phi = Math.acos(2 * v - 1);
+        let x = Math.sin(phi) * Math.cos(theta);
+        let y = Math.cos(phi);
+        let z = Math.sin(phi) * Math.sin(theta);
+
+        // Flatten bottom, sculpt frontal/temporal lobes, separate hemispheres
+        if (y < 0) y *= 0.62;
+        const frontalTaper = z > 0 ? 1 - 0.18 * z : 1 - 0.08 * Math.abs(z);
+        x = Math.abs(x) * 7.2 * frontalTaper + 0.65;
+        x *= hemi;
+        y = y * 8.6 + 1.2 + Math.sin(z * 1.4) * 0.6;
+        z = z * 11.2;
+
+        // Subtle cortical gyri ripple
+        const ripple = 1 + 0.045 * Math.sin(x * 1.3) * Math.cos(y * 1.3) * Math.sin(z * 1.1);
+        pos[i * 3] = x * ripple;
+        pos[i * 3 + 1] = y * ripple;
+        pos[i * 3 + 2] = z * ripple;
+
+        const mix = c1.clone().lerp(c2, Math.random() * 0.65);
+        col[i * 3] = mix.r; col[i * 3 + 1] = mix.g; col[i * 3 + 2] = mix.b;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const mat = new THREE.PointsMaterial({
+        size: 0.14, vertexColors: true, transparent: true, opacity: 0.42,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      return new THREE.Points(geo, mat);
+    }
+    const cortexShell = createBrainCortexShell();
+    scene.add(cortexShell);
+
+    // Ambient Cosmic Starfield
+    const starGeo = new THREE.BufferGeometry();
+    const starPos = new Float32Array(900 * 3);
+    for (let i = 0; i < 900 * 3; i++) starPos[i] = (Math.random() - 0.5) * 180;
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ size: 0.22, color: 0x3b5998, transparent: true, opacity: 0.45 })));
+
+    // --- State & Graph Structures ---
+    let items = [];
+    let nodeMeshes = [];
+    let connections = [];
+    let pulseParticles = [];
+    let brainMode = true;
+    let activeCategory = 'ALL';
+    let searchQuery = '';
+    let selectedNode = null;
+    let flyTarget = null;
+
+    const nodesGroup = new THREE.Group();
+    const linesGroup = new THREE.Group();
+    const pulsesGroup = new THREE.Group();
+    scene.add(linesGroup, pulsesGroup, nodesGroup);
+
+    function getCatColor(cat, idx = 0) {
+      if (CATEGORY_COLORS[cat]) return CATEGORY_COLORS[cat];
+      return FALLBACK_COLORS[idx % FALLBACK_COLORS.length];
+    }
+
+    // Compute Brain & Galaxy Positions for a node
+    function computePositions(list) {
+      const cats = [...new Set(list.map(d => d.cat))];
+      list.forEach((item, i) => {
+        const cIdx = cats.indexOf(item.cat);
+        const hemi = cIdx % 2 === 0 ? 1 : -1;
+        const regionAngle = (cIdx / Math.max(1, cats.length)) * Math.PI * 2;
+        const r = 2.8 + ((i * 1.618) % 1) * 4.5;
+        const a = i * 2.39996;
+        const bx = hemi * (1.2 + Math.abs(Math.cos(a + regionAngle)) * 5.6);
+        const by = 1.0 + Math.sin(a * 1.3) * 5.4 + (cIdx % 3 - 1) * 1.2;
+        const bz = Math.sin(regionAngle + (i % 7) * 0.4) * 7.8 + Math.cos(a) * 2.4;
+        item.brainPos = new THREE.Vector3(bx, by, bz);
+
+        // Galaxy mode: separated spherical constellations per category
+        const gxCenter = Math.cos(regionAngle) * 16;
+        const gzCenter = Math.sin(regionAngle) * 16;
+        const gyCenter = ((cIdx % 3) - 1) * 5;
+        const phi = Math.acos(1 - 2 * ((i + 0.5) / list.length));
+        const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+        item.galaxyPos = new THREE.Vector3(
+          gxCenter + Math.sin(phi) * Math.cos(theta) * (3 + (i % 4)),
+          gyCenter + Math.cos(phi) * 3.5,
+          gzCenter + Math.sin(phi) * Math.sin(theta) * (3 + (i % 4))
+        );
+        item.currentPos = item.brainPos.clone();
+      });
+    }
+
+    function buildGraph(data) {
+      items = data;
+      computePositions(items);
+
+      while (nodesGroup.children.length) nodesGroup.remove(nodesGroup.children[0]);
+      while (linesGroup.children.length) linesGroup.remove(linesGroup.children[0]);
+      while (pulsesGroup.children.length) pulsesGroup.remove(pulsesGroup.children[0]);
+      nodeMeshes = [];
+      connections = [];
+      pulseParticles = [];
+
+      const cats = [...new Set(items.map(d => d.cat))];
+      const sphereGeo = new THREE.SphereGeometry(0.42, 18, 18);
+
+      items.forEach((item, idx) => {
+        const colorHex = getCatColor(item.cat, cats.indexOf(item.cat));
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95 });
+        const mesh = new THREE.Mesh(sphereGeo, mat);
+        mesh.position.copy(item.currentPos);
+
+        const scale = item.id === 'KB-131' || item.id === 'KB-130' ? 1.55 : 0.9 + ((idx % 4) * 0.12);
+|---|
+        mesh.userData = { item, colorHex, baseScale: scale, neighbors: [] };
+        nodesGroup.add(mesh);
+        nodeMeshes.push(mesh);
+      });
+
+      // Connect nodes sharing category or tags
+      for (let i = 0; i < items.length; i++) {
+        const a = items[i];
+        const aTags = new Set((a.tags || '').split(/[,，\s]+/).filter(Boolean));
+        let linked = 0;
+        for (let j = i + 1; j < items.length && linked < 4; j++) {
+          const b = items[j];
+          const bTags = (b.tags || '').split(/[,，\s]+/).filter(Boolean);
+          const sharedTag = bTags.some(t => aTags.has(t));
+          if (a.cat === b.cat || sharedTag) {
+            const curve = createCurve(a.currentPos, b.currentPos);
+            const points = curve.getPoints(20);
+            const geo = new THREE.BufferGeometry().setFromPoints(points);
+            const lineMat = new THREE.LineBasicMaterial({
+              color: sharedTag && a.cat !== b.cat ? 0xffffff : getCatColor(a.cat),
+              transparent: true, opacity: sharedTag && a.cat !== b.cat ? 0.24 : 0.16,
+              blending: THREE.AdditiveBlending
+            });
+            const line = new THREE.Line(geo, lineMat);
+            linesGroup.add(line);
+            connections.push({ i, j, line, curve, baseOpacity: lineMat.opacity });
+            nodeMeshes[i].userData.neighbors.push(nodeMeshes[j]);
+            nodeMeshes[j].userData.neighbors.push(nodeMeshes[i]);
+            linked++;
+          }
+        }
+      }
+
+      // Synaptic firing pulse particles
+      const pulseGeo = new THREE.SphereGeometry(0.16, 8, 8);
+      connections.slice(0, 75).forEach((conn, idx) => {
+        const pMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+        const pMesh = new THREE.Mesh(pulseGeo, pMat);
+        pulsesGroup.add(pMesh);
+        pulseParticles.push({
+          mesh: pMesh, conn,
+          t: (idx * 0.13) % 1,
+          speed: 0.18 + (idx % 5) * 0.05
+        });
+      });
+
+      renderPills(cats);
+      applyFilter();
+    }
+
+    function createCurve(p1, p2) {
+      const mid = p1.clone().add(p2).multiplyScalar(0.5);
+      mid.y += 1.4;
+      return new THREE.QuadraticBezierCurve3(p1, mid, p2);
+    }
+
+    function renderPills(cats) {
+      const pillsEl = document.getElementById('pills');
+      pillsEl.innerHTML = '';
+      const allBtn = document.createElement('button');
+      allBtn.className = 'pill active';
+      allBtn.innerHTML = `<span class="pill-dot" style="background:#fff"></span>全部 (${items.length})`;
+      allBtn.onclick = () => { activeCategory = 'ALL'; updatePillActive(allBtn); applyFilter(); };
+      pillsEl.appendChild(allBtn);
+
+      cats.forEach((cat, idx) => {
+        const count = items.filter(d => d.cat === cat).length;
+        const color = '#' + getCatColor(cat, idx).toString(16).padStart(6, '0');
+        const btn = document.createElement('button');
+        btn.className = 'pill';
+        btn.innerHTML = `<span class="pill-dot" style="background:${color};box-shadow:0 0 8px ${color}"></span>${cat} (${count})`;
+        btn.onclick = () => { activeCategory = cat; updatePillActive(btn); applyFilter(); };
+        pillsEl.appendChild(btn);
+      });
+    }
+
+    function updatePillActive(target) {
+      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      target.classList.add('active');
+    }
+
+    function applyFilter() {
+      const q = searchQuery.trim().toLowerCase();
+      nodeMeshes.forEach(m => {
+        const { item } = m.userData;
+        const matchCat = activeCategory === 'ALL' || item.cat === activeCategory;
+        const matchText = !q || [item.title, item.cat, item.tags, item.summary, item.id].join(' ').toLowerCase().includes(q);
+        const visible = matchCat && matchText;
+        m.material.opacity = visible ? 0.95 : 0.1;
+        m.userData.visible = visible;
+      });
+      connections.forEach(c => {
+        const v = nodeMeshes[c.i].userData.visible && nodeMeshes[c.j].userData.visible;
+        c.line.material.opacity = v ? c.baseOpacity : 0.025;
+      });
+    }
+
+    // --- Raycasting & Interaction ---
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    const tooltip = document.getElementById('tooltip');
+
+    window.addEventListener('pointermove', (e) => {
+      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(nodeMeshes);
+      if (hits.length > 0) {
+        const hit = hits[0].object;
+        document.body.style.cursor = 'pointer';
+        tooltip.style.opacity = 1;
+        tooltip.style.left = (e.clientX + 14) + 'px';
+        tooltip.style.top = (e.clientY + 14) + 'px';
+        tooltip.querySelector('.tt-cat').textContent = `${hit.userData.item.id} · ${hit.userData.item.cat}`;
+        tooltip.querySelector('.tt-title').textContent = hit.userData.item.title;
+      } else {
+        document.body.style.cursor = 'default';
+        tooltip.style.opacity = 0;
+      }
+    });
+
+    window.addEventListener('click', (e) => {
+      if (e.target.closest('.hud-top, .hud-bottom, #drawer')) return;
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(nodeMeshes);
+      if (hits.length > 0) focusNode(hits[0].object);
+    });
+
+    function focusNode(mesh) {
+      selectedNode = mesh;
+      const { item, neighbors } = mesh.userData;
+      flyTarget = {
+        target: mesh.position.clone(),
+        camPos: mesh.position.clone().add(new THREE.Vector3(0, 2.5, 11))
+      };
+      document.getElementById('d-cat').textContent = item.cat;
+      document.getElementById('d-title').textContent = item.title;
+      document.getElementById('d-id').textContent = item.id;
+      document.getElementById('d-date').textContent = item.date || '—';
+      document.getElementById('d-status').textContent = item.status || '已收錄';
+      document.getElementById('d-summary').textContent = item.summary || '尚無摘要';
+
+      const tagsEl = document.getElementById('d-tags');
+      tagsEl.innerHTML = '';
+      (item.tags || '').split(/[,，]+/).filter(Boolean).forEach(t => {
+        const s = document.createElement('span');
+        s.className = 'tag';
+        s.textContent = '#' + t.trim();
+        tagsEl.appendChild(s);
+      });
+
+      const nbEl = document.getElementById('d-neighbors');
+      nbEl.innerHTML = '';
+      neighbors.slice(0, 5).forEach(nb => {
+        const div = document.createElement('div');
+        div.className = 'neighbor-item';
+        div.textContent = `${nb.userData.item.id}｜${nb.userData.item.title}`;
+        div.onclick = () => focusNode(nb);
+        nbEl.appendChild(div);
+      });
+
+      const linkEl = document.getElementById('d-link');
+      linkEl.href = item.url || '#';
+      linkEl.style.display = item.url ? 'block' : 'none';
+      document.getElementById('drawer').classList.add('open');
+    }
+
+    // --- UI Buttons ---
+    document.getElementById('d-close').onclick = () => document.getElementById('drawer').classList.remove('open');
+    document.getElementById('search').addEventListener('input', (e) => { searchQuery = e.target.value; applyFilter(); });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
+        e.preventDefault(); document.getElementById('search').focus();
+      }
+    });
+    document.getElementById('btn-mode').onclick = (e) => {
+      brainMode = !brainMode;
+      e.currentTarget.textContent = brainMode ? '🧠 大腦星圖' : '🌌 領域星座';
+      cortexShell.visible = brainMode;
+    };
+    document.getElementById('btn-rotate').onclick = (e) => {
+      controls.autoRotate = !controls.autoRotate;
+      e.currentTarget.classList.toggle('active', controls.autoRotate);
+    };
+    document.getElementById('btn-pulse').onclick = () => {
+      pulseParticles.forEach(p => { p.speed *= 3.2; });
+      bloomPass.strength = 2.0;
+      setTimeout(() => {
+        pulseParticles.forEach((p, idx) => { p.speed = 0.18 + (idx % 5) * 0.05; });
+        bloomPass.strength = 1.15;
+      }, 1600);
+    };
+    document.getElementById('btn-sync').onclick = loadSheetData;
+
+    // --- Google Sheets CSV Loader ---
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], cell = '', inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { cell += '"'; i++; }
+          else if (ch === '"') inQuotes = false;
+          else cell += ch;
+        } else {
+          if (ch === '"') inQuotes = true;
+          else if (ch === ',') { row.push(cell.trim()); cell = ''; }
+          else if (ch === '\n' || ch === '\r') {
+            if (ch === '\r' && next === '\n') i++;
+            row.push(cell.trim());
+            if (row.some(Boolean)) rows.push(row);
+            row = []; cell = '';
+          } else cell += ch;
+        }
+      }
+      if (cell || row.length) { row.push(cell.trim()); rows.push(row); }
+      return rows;
+    }
+
+    async function loadSheetData() {
+      const statusEl = document.getElementById('status-text');
+      statusEl.textContent = '正在連線 Google Sheets 同步中...';
+      try {
+        const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const csv = await res.text();
+        const rows = parseCSV(csv);
+        if (rows.length < 2) throw new Error('Empty sheet');
+
+        const parsed = rows.slice(1).map((r, idx) => ({
+          id: r[0] || `KB-${idx + 1}`,
+          cat: r[2] || r[1] || '未分類',
+          title: r[4] || '未命名館藏',
+          date: r[5] || '',
+          tags: r[6] || '',
+          summary: r[7] || '',
+          url: (r[8] || '').match(/https?:\/\/[^\s"]+/)?.[0] || '',
+          status: r[9] || '已收錄'
+        })).filter(d => d.title);
+
+        buildGraph(parsed);
+        statusEl.textContent = `已即時同步 ${parsed.length} 顆知識神經元`;
+      } catch (err) {
+        buildGraph(FALLBACK_DATA);
+        statusEl.textContent = `展示模式 (${FALLBACK_DATA.length} 筆精選)｜開啟試算表連結檢視權限即可全量同步`;
+      }
+    }
+
+    // --- Animation Loop ---
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      // Morph nodes between Brain & Galaxy
+      let moving = false;
+      items.forEach((item, idx) => {
+        const target = brainMode ? item.brainPos : item.galaxyPos;
+        if (item.currentPos.distanceToSquared(target) > 0.002) {
+          item.currentPos.lerp(target, 0.07);
+          nodeMeshes[idx].position.copy(item.currentPos);
+          moving = true;
+        }
+        const m = nodeMeshes[idx];
+        const pulse = 1 + 0.08 * Math.sin(elapsed * 2.2 + idx);
+        m.scale.setScalar(m.userData.baseScale * pulse);
+      });
+
+      if (moving) {
+        connections.forEach(c => {
+          c.curve = createCurve(items[c.i].currentPos, items[c.j].currentPos);
+          c.line.geometry.setFromPoints(c.curve.getPoints(20));
+        });
+      }
+
+      // Update synaptic pulses
+      pulseParticles.forEach(p => {
+        p.t = (p.t + dt * p.speed) % 1;
+        p.mesh.position.copy(p.conn.curve.getPoint(p.t));
+      });
+
+      // Smooth Fly-To camera
+      if (flyTarget) {
+        controls.target.lerp(flyTarget.target, 0.08);
+        camera.position.lerp(flyTarget.camPos, 0.08);
+        if (camera.position.distanceTo(flyTarget.camPos) < 0.25) flyTarget = null;
+      }
+
+      cortexShell.rotation.y = Math.sin(elapsed * 0.15) * 0.02;
+      controls.update();
+      composer.render();
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    loadSheetData();
+    animate();
+  </script>
+</body>
+</html>
