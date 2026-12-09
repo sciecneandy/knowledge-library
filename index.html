@@ -183,6 +183,9 @@
     function getShelf(cat) {
 
       return SHELVES.find(s => s.key === cat) || SHELVES[4];
+
+    }
+
     function sendLibrarianForBook(book) {
       const shelf = getShelf(book.cat);
       const px = shelf.x + 52, py = shelf.y + 48;
