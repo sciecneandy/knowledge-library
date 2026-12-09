@@ -29,6 +29,13 @@
     .search-row { display: flex; gap: 8px; }
     .search-input { flex: 1; padding: 9px 13px; border-radius: 10px; border: 2px solid var(--border); background: #161221; color: var(--text); font-size: 13.5px; outline: none; }
     .search-input:focus { border-color: var(--accent); }
+    .filter-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+    .year-select { background: #161221; color: var(--text); border: 1.5px solid var(--border); border-radius: 8px; padding: 4px 8px; font-size: 12px; outline: none; }
+    .ext-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 10px; background: #161221; border: 1.5px solid var(--border); border-radius: 10px; }
+    .ext-label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .ext-btn { font-size: 11.5px; background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 3px 9px; text-decoration: none; cursor: pointer; transition: border-color 0.15s; }
+    .ext-btn:hover { border-color: var(--accent); color: var(--accent); }
+    mark { background: rgba(255, 209, 102, 0.28); color: #ffd166; border-radius: 3px; padding: 0 2px; }
     .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
     .tab { background: #161221; color: var(--muted); border: 1.5px solid var(--border); border-radius: 999px; padding: 5px 10px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
     .tab.active { background: var(--accent); color: #161221; border-color: var(--accent); font-weight: 700; }
@@ -64,7 +71,8 @@
     .related-box { display: flex; flex-direction: column; gap: 6px; }
     .related-item { background: var(--card); padding: 8px 11px; border-radius: 9px; font-size: 12.5px; cursor: pointer; border: 1.5px solid transparent; }
     .related-item:hover { border-color: var(--accent); }
-    .action-row { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; flex-wrap: wrap; }
+
+    .action-row { display: flex; gap: 8px; margin-top: 0; padding-top: 0; flex-wrap: wrap; }
     .open-btn { flex: 1; text-align: center; text-decoration: none; background: var(--green); color: #0f2417; font-weight: 700; font-size: 14px; padding: 10px 14px; border-radius: 10px; }
     .open-btn:hover { filter: brightness(1.08); }
   </style>
@@ -96,6 +104,21 @@
           <input id="search" class="search-input" type="text" placeholder="🔍 搜尋書名、法規、標籤、子分類或編號..." />
           <button id="btn-density" class="btn" title="切換顯示摘要">📝 摘要</button>
         </div>
+        <div class="filter-bar">
+          <span id="result-count">顯示 0 筆館藏</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select id="year-filter" class="year-select"><option value="ALL">全部年份</option><option value="2026">2026</option><option value="2025">2025</option></select>
+            <button id="btn-clear" class="btn" style="padding:3px 9px;font-size:11.5px;">清除篩選</button>
+          </div>
+        </div>
+        <div class="ext-bar">
+          <span class="ext-label">🌐 外部延伸搜尋：</span>
+          <a id="ext-google" class="ext-btn" href="#" target="_blank" rel="noopener">Google</a>
+          <a id="ext-scholar" class="ext-btn" href="#" target="_blank" rel="noopener">Scholar 學術</a>
+          <a id="ext-pubmed" class="ext-btn" href="#" target="_blank" rel="noopener">PubMed 生醫</a>
+          <a id="ext-patent" class="ext-btn" href="#" target="_blank" rel="noopener">Patents 專利</a>
+          <a id="ext-pplx" class="ext-btn" href="#" target="_blank" rel="noopener">Perplexity</a>
+        </div>
         <div id="tabs" class="tabs"></div>
         <div id="book-list" class="book-list"></div>
       </div>
@@ -107,6 +130,11 @@
         </div>
         <div id="rv-delivery" class="delivery-banner">🏃 小館員正在前往書櫃取書…</div>
         <div id="rv-title" class="reader-title"></div>
+
+        <div class="action-row">
+          <button id="btn-copy" class="btn">📋 複製筆記摘要</button>
+          <a id="rv-link" class="open-btn" href="#" target="_blank" rel="noopener">📖 開啟原始文件 ↗</a>
+        </div>
         <div class="meta-grid">
           <div class="meta-item"><small>館藏來源</small><span id="rv-source"></span></div>
           <div class="meta-item"><small>主分類 / 子分類</small><span id="rv-cat"></span></div>
@@ -116,12 +144,16 @@
         <div style="font-size:12.5px;font-weight:700;color:var(--accent);">📌 重點內容與筆記摘要</div>
         <div id="rv-summary" class="reader-summary"></div>
         <div id="rv-tags" class="tags-wrap"></div>
+        <div id="rv-ext-bar" class="ext-bar">
+          <span class="ext-label">🌐 用此主題做外部搜尋：</span>
+          <a id="rv-ext-google" class="ext-btn" href="#" target="_blank" rel="noopener">Google</a>
+          <a id="rv-ext-scholar" class="ext-btn" href="#" target="_blank" rel="noopener">Scholar</a>
+          <a id="rv-ext-pubmed" class="ext-btn" href="#" target="_blank" rel="noopener">PubMed</a>
+          <a id="rv-ext-patent" class="ext-btn" href="#" target="_blank" rel="noopener">Patents</a>
+          <a id="rv-ext-pplx" class="ext-btn" href="#" target="_blank" rel="noopener">Perplexity</a>
+        </div>
         <div style="font-size:12.5px;color:var(--muted);margin-top:2px;">🔗 相關館藏（點擊讓小館員去拿）</div>
         <div id="rv-related" class="related-box"></div>
-        <div class="action-row">
-          <button id="btn-copy" class="btn">📋 複製筆記摘要</button>
-          <a id="rv-link" class="open-btn" href="#" target="_blank" rel="noopener">📖 開啟原始文件 ↗</a>
-        </div>
       </div>
     </section>
   </main>
@@ -152,17 +184,21 @@
 
     const FALLBACK_DATA = [
       { id:'KB-133', source:'專案與展會資料夾', cat:'個人週報與系統', subcat:'像素風圖書館', title:'像素風知識圖書館｜小館員互動網頁原始碼與指南', date:'2026-12-09', tags:'像素風,圖書館,小館員', summary:'高解析 2D 像素風圖書館，可愛小館員親自走到書櫃取書並交付。', url:'https://docs.google.com/document/d/1ZAOk2tSeEQZVOq9jNM-n_-9BUZmzNPRkYI3QHETccfw/edit?usp=drivesdk', status:'已完成' },
-      { id:'KB-131', source:'專案與展會資料夾', cat:'生醫與法規深度研究', subcat:'每週自動更新', title:'生醫與法規持續深度研究報告｜BioMed &amp; Regulatory Living Report', date:'2026-12-07', tags:'生醫與法規,器官晶片,外泌體,TFDA,FDA,EU MDR', summary:'整合生物晶片、器官晶片與外泌體專案，持續追蹤歐盟、美國與台灣最新法規。', url:'https://docs.google.com/document/d/1ZeImCtsJMLckJwOSCD5KIn2STmQtAJS5NI3UvAJJyHg/edit?usp=drivesdk', status:'進行中' },
+      { id:'KB-131', source:'專案與展會資料夾', cat:'生醫與法規深度研究', subcat:'每週自動更新', title:'生醫與法規持續深度研究報告｜BioMed & Regulatory Living Report', date:'2026-12-07', tags:'生醫與法規,器官晶片,外泌體,TFDA,FDA,EU MDR', summary:'整合生物晶片、器官晶片與外泌體專案，持續追蹤歐盟、美國與台灣最新法規。', url:'https://docs.google.com/document/d/1ZeImCtsJMLckJwOSCD5KIn2STmQtAJS5NI3UvAJJyHg/edit?usp=drivesdk', status:'進行中' },
       { id:'KB-130', source:'專案與展會資料夾', cat:'個人週報與系統', subcat:'每週自動更新', title:'個人每週深度研究總報｜Living Deep Research Report', date:'2026-12-07', tags:'深度研究,跨領域,每週自動更新', summary:'跨領域整合個人新筆記、會議紀錄與科技趨勢之活體週報。', url:'https://docs.google.com/document/d/1YPe5YzzTlY_-Ccp_KuQ9qiO6ARio2slkx8lyuXDqtd8/edit?usp=drivesdk', status:'進行中' },
       { id:'KB-129', source:'NotebookLM 筆記本', cat:'NotebookLM 研究', subcat:'生醫晶片', title:'Biochips and Human Emulation (53 份文獻)', date:'2026-12-06', tags:'器官晶片,微流體,Emulate,ISTAND', summary:'涵蓋全球器官晶片市場與 FDA ISTAND 等 53 份核心文獻。', url:'https://notebooklm.google.com/notebook/c341dab9-354c-4ea5-9896-1c308ae3e4b2', status:'已歸檔' },
       { id:'KB-105', source:'Granola 會議記錄', cat:'國科會科創計畫-徵案', subcat:'116-1 會議審', title:'成大涂庭源｜QL Platform 3D 培養與器官晶片會議審', date:'2026-10-21', tags:'器官晶片,成大,RUO,水膠', summary:'5x5/10x10 微孔陣列結合動態灌流，台灣專利獲證並走 RUO 商轉。', url:'https://docs.google.com/document/d/1OzIE6gkmmalL8YxVfdN2TppqNJSzuD06BhaZXCq9Fho/edit?usp=drivesdk', status:'已歸檔' }
     ];
 
-    let items = [], activeShelf = 'ALL', searchQuery = '', selectedId = null, showSnippets = true, currentBook = null;
+    let items = [], activeShelf = 'ALL', searchQuery = '', activeYear = 'ALL', selectedId = null, showSnippets = true, currentBook = null;
     const HOME = { x: 240, y: 252 };
     const lib = { x: HOME.x, y: HOME.y, state: 'IDLE', waypoints: [], targetShelf: null, pendingBook: null, holdingBook: null, bubble: '歡迎光臨！點右邊書單或書櫃我幫你拿 📖', timer: 0, walkFrame: 0 };
     const motes = Array.from({ length: 18 }, (_, i) => ({ x: 60 + i * 22, y: 50 + (i * 19) % 180, vy: 5 + (i % 4) * 2 }));
     const puffs = [];
+
+    function escapeHtml(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    function highlightText(text, terms) { let h = escapeHtml(text); terms.forEach(t => { if (t) h = h.replace(new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'), '<mark>$1</mark>'); }); return h; }
+    function updateExternalLinks(prefix, rawQuery) { const q = encodeURIComponent((rawQuery || '').trim() || '器官晶片 生醫法規'); document.getElementById(prefix + 'google').href = 'https://www.google.com/search?q=' + q; document.getElementById(prefix + 'scholar').href = 'https://scholar.google.com/scholar?q=' + q; document.getElementById(prefix + 'pubmed').href = 'https://pubmed.ncbi.nlm.nih.gov/?term=' + q; document.getElementById(prefix + 'patent').href = 'https://patents.google.com/?q=' + q; document.getElementById(prefix + 'pplx').href = 'https://www.perplexity.ai/search?q=' + q; }
 
     function getShelfById(id) { return SHELVES.find(s => s.id === id) || SHELVES[4]; }
 
@@ -338,19 +374,28 @@
 
     function renderList() {
       const el = document.getElementById('book-list'); el.innerHTML = '';
-      const q = searchQuery.trim().toLowerCase();
-      const filtered = items.filter(it => (activeShelf === 'ALL' || it.shelfId === activeShelf) && (!q || [it.title, it.cat, it.subcat, it.source, it.tags, it.summary, it.id].join(' ').toLowerCase().includes(q)));
+      const terms = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const filtered = items.filter(it => {
+        const matchShelf = activeShelf === 'ALL' || it.shelfId === activeShelf;
+        const matchYear = activeYear === 'ALL' || (it.date || '').startsWith(activeYear);
+        const corpus = [it.title, it.cat, it.subcat, it.source, it.tags, it.summary, it.id, it.date].join(' ').toLowerCase();
+        const matchQuery = terms.length === 0 || terms.every(t => corpus.includes(t));
+        return matchShelf && matchYear && matchQuery;
+      });
+      const rc = document.getElementById('result-count');
+      if (rc) rc.textContent = `顯示 ${filtered.length} / ${items.length} 筆館藏`;
+      updateExternalLinks('ext-', searchQuery.trim());
       filtered.forEach(it => {
         const card = document.createElement('div'); card.className = 'book-card' + (selectedId === it.id ? ' selected' : '');
         const tagPills = (it.tags || '').split(/[,，]+/).map(t => t.trim()).filter(Boolean).slice(0, 4);
-        const tagsHtml = tagPills.length ? `<div class="card-tags">${tagPills.map(t => `<span class="card-tag">#${t}</span>`).join('')}</div>` : '';
+        const tagsHtml = tagPills.length ? `<div class="card-tags">${tagPills.map(t => `<span class="card-tag">#${highlightText(t, terms)}</span>`).join('')}</div>` : '';
         card.innerHTML = `
           <div class="book-top">
             <span><span class="book-id">${it.id}</span> · ${it.source ? it.source + ' · ' : ''}${it.cat}${it.subcat ? ' / ' + it.subcat : ''}</span>
             <span>${it.status ? `<span class="book-status">${it.status}</span> ` : ''}<span class="book-date">📅 ${it.date || '未註記日期'}</span></span>
           </div>
-          <div class="book-title">${it.title}</div>
-          ${showSnippets && it.summary ? `<div class="book-snippet">${it.summary}</div>` : ''}
+          <div class="book-title">${highlightText(it.title, terms)}</div>
+          ${showSnippets && it.summary ? `<div class="book-snippet">${highlightText(it.summary, terms)}</div>` : ''}
           ${tagsHtml}`;
         card.onclick = () => { selectedId = it.id; renderList(); sendLibrarianForBook(it); };
         el.appendChild(card);
@@ -389,7 +434,7 @@
         const ul = document.createElement('ul');
         parts.forEach(pt => {
           const li = document.createElement('li');
-          li.textContent = pt.replace(/^[•\-\*\s]+/, '');
+          li.textContent = pt.replace(/^[•\-*\s]+/, '');
           ul.appendChild(li);
         });
         sumEl.appendChild(ul);
@@ -404,6 +449,8 @@
         btn.onclick = () => { closeReader(); searchQuery = t; document.getElementById('search').value = t; activeShelf = 'ALL'; renderTabs(); renderList(); };
         tagsEl.appendChild(btn);
       });
+
+      updateExternalLinks('rv-ext-', book.title.replace(/^[\d\-]+\s*/, '') + ' ' + (book.tags || '').split(/[,，]+/).slice(0, 2).join(' '));
 
       const relEl = document.getElementById('rv-related'); relEl.innerHTML = '';
       const related = items.filter(o => o.id !== book.id && (o.cat === book.cat || bTags.some(t => (o.tags || '').includes(t)))).slice(0, 5);
@@ -478,6 +525,13 @@
     }
 
     document.getElementById('search').addEventListener('input', (e) => { searchQuery = e.target.value; renderList(); });
+    document.getElementById('year-filter').addEventListener('change', (e) => { activeYear = e.target.value; renderList(); });
+    document.getElementById('btn-clear').onclick = () => {
+      searchQuery = ''; activeShelf = 'ALL'; activeYear = 'ALL';
+      document.getElementById('search').value = '';
+      document.getElementById('year-filter').value = 'ALL';
+      renderTabs(); renderList();
+    };
     document.getElementById('btn-sync').onclick = loadSheet;
     document.getElementById('btn-back').onclick = closeReader;
     document.getElementById('btn-density').onclick = (e) => { showSnippets = !showSnippets; e.currentTarget.textContent = showSnippets ? '📝 摘要' : '📋 精簡'; renderList(); };
