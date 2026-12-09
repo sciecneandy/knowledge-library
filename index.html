@@ -389,7 +389,6 @@
         mesh.position.copy(item.currentPos);
 
         const scale = item.id === 'KB-131' || item.id === 'KB-130' ? 1.55 : 0.9 + ((idx % 4) * 0.12);
-|---|
         mesh.userData = { item, colorHex, baseScale: scale, neighbors: [] };
         nodesGroup.add(mesh);
         nodeMeshes.push(mesh);
