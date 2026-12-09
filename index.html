@@ -3,473 +3,452 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D 腦區圖書館｜個人知識星圖 V2</title>
+  <title>像素風知識圖書館｜小館員為您找書</title>
   <style>
-    :root { --bg:#030612; --panel:rgba(9,16,34,0.78); --border:rgba(110,180,255,0.25); --text:#eaf2ff; --muted:#8fa6cc; --accent:#4deeea; --gold:#ffd166; }
-    * { box-sizing:border-box; margin:0; padding:0; }
-    html, body { width:100%; height:100%; overflow:hidden; background:radial-gradient(circle at 50% 45%,#09132c 0%,#030612 72%); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","Segoe UI",sans-serif; }
-    #canvas-container { position:fixed; inset:0; z-index:1; }
-    .hud-top { position:fixed; top:16px; left:18px; right:18px; z-index:12; display:flex; align-items:center; justify-content:space-between; gap:10px; pointer-events:none; }
-    .brand { pointer-events:auto; background:var(--panel); backdrop-filter:blur(18px); border:1px solid var(--border); border-radius:14px; padding:10px 15px; display:flex; align-items:center; gap:11px; box-shadow:0 8px 32px rgba(0,0,0,0.45); }
-    .pulse-dot { width:10px; height:10px; border-radius:50%; background:var(--accent); box-shadow:0 0 12px var(--accent); animation:breathe 2s infinite ease-in-out; }
-    @keyframes breathe { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.4);opacity:0.5} }
-    .brand h1 { font-size:14.5px; font-weight:600; letter-spacing:0.4px; }
-    .brand small { display:block; font-size:11px; color:var(--muted); }
-    .controls-bar { pointer-events:auto; display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
-    .search-box { background:var(--panel); backdrop-filter:blur(16px); border:1px solid var(--border); border-radius:11px; padding:8px 13px; color:var(--text); font-size:12.5px; width:210px; outline:none; transition:border-color 0.2s,box-shadow 0.2s; }
-    .search-box:focus { border-color:var(--accent); box-shadow:0 0 14px rgba(77,238,234,0.28); }
-    .btn { background:var(--panel); backdrop-filter:blur(16px); border:1px solid var(--border); border-radius:11px; color:var(--text); padding:7.5px 12px; font-size:12px; cursor:pointer; transition:all 0.2s; display:inline-flex; align-items:center; gap:5px; }
-    .btn:hover { border-color:var(--accent); background:rgba(20,36,72,0.88); transform:translateY(-1px); }
-    .btn.active { border-color:var(--accent); color:var(--accent); box-shadow:0 0 12px rgba(77,238,234,0.25); }
-    .btn.gold.active { border-color:var(--gold); color:var(--gold); box-shadow:0 0 12px rgba(255,209,102,0.28); }
-    #sidebar { position:fixed; top:78px; left:18px; bottom:72px; width:290px; z-index:11; background:var(--panel); backdrop-filter:blur(20px); border:1px solid var(--border); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; transition:transform 0.3s cubic-bezier(0.22,1,0.36,1); box-shadow:8px 12px 36px rgba(0,0,0,0.45); }
-    #sidebar.collapsed { transform:translateX(-320px); }
-    .sidebar-head { padding:13px 15px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:600; }
-    .sidebar-body { flex:1; overflow-y:auto; padding:10px; display:flex; flex-direction:column; gap:10px; }
-    .wing-group { border:1px solid rgba(255,255,255,0.06); border-radius:11px; background:rgba(255,255,255,0.02); overflow:hidden; }
-    .wing-header { padding:8px 10px; font-size:12px; font-weight:600; cursor:pointer; display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.03); }
-    .wing-header:hover { background:rgba(77,238,234,0.1); }
-    .wing-list { display:flex; flex-direction:column; padding:4px; gap:3px; max-height:185px; overflow-y:auto; }
-    .wing-item { font-size:11.5px; color:#c7d7f2; padding:5px 8px; border-radius:7px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:background 0.15s,color 0.15s; }
-    .wing-item:hover { background:rgba(77,238,234,0.14); color:#fff; }
-    .hud-bottom { position:fixed; bottom:18px; left:18px; right:18px; z-index:12; display:flex; align-items:center; justify-content:space-between; gap:12px; pointer-events:none; }
-    .pills { pointer-events:auto; display:flex; gap:7px; flex-wrap:wrap; max-width:78%; }
-    .pill { background:var(--panel); backdrop-filter:blur(14px); border:1px solid var(--border); border-radius:999px; padding:6px 12px; font-size:11.5px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; color:var(--muted); transition:all 0.2s; }
-    .pill:hover, .pill.active { color:var(--text); border-color:rgba(255,255,255,0.5); }
-    .pill-dot { width:8px; height:8px; border-radius:50%; }
-    .hint { pointer-events:auto; font-size:11px; color:var(--muted); background:var(--panel); padding:6px 11px; border-radius:10px; border:1px solid var(--border); }
-    #tooltip { position:fixed; z-index:25; pointer-events:none; opacity:0; background:rgba(8,14,30,0.94); backdrop-filter:blur(12px); border:1px solid var(--accent); border-radius:10px; padding:8px 12px; max-width:270px; transition:opacity 0.12s; box-shadow:0 6px 24px rgba(0,0,0,0.65); }
-    #tooltip .tt-cat { font-size:10.5px; color:var(--accent); margin-bottom:2px; }
-    #tooltip .tt-title { font-size:12.5px; font-weight:600; line-height:1.35; }
-    #drawer { position:fixed; top:78px; right:18px; bottom:72px; width:350px; z-index:15; background:rgba(8,15,34,0.88); backdrop-filter:blur(22px); border:1px solid var(--border); border-radius:18px; padding:20px; display:flex; flex-direction:column; gap:13px; transform:translateX(400px); transition:transform 0.32s cubic-bezier(0.22,1,0.36,1); box-shadow:-12px 12px 40px rgba(0,0,0,0.6); overflow-y:auto; }
-    #drawer.open { transform:translateX(0); }
-    .drawer-head { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
-    .badge { display:inline-block; font-size:11px; padding:3px 9px; border-radius:999px; background:rgba(77,238,234,0.14); border:1px solid rgba(77,238,234,0.4); color:var(--accent); }
-    .close-btn { background:none; border:none; color:var(--muted); font-size:20px; cursor:pointer; line-height:1; }
-    .close-btn:hover { color:var(--text); }
-    #drawer h2 { font-size:16.5px; line-height:1.45; font-weight:600; }
-    .meta-row { font-size:11.5px; color:var(--muted); display:flex; gap:10px; flex-wrap:wrap; }
-    .summary-box { font-size:13px; line-height:1.65; color:#d5e2f7; background:rgba(255,255,255,0.04); border-radius:12px; padding:12px; border:1px solid rgba(255,255,255,0.07); }
-    .tags { display:flex; flex-wrap:wrap; gap:6px; }
-    .tag { font-size:11px; padding:3px 8px; border-radius:6px; background:rgba(143,166,204,0.13); color:#b7c9e8; }
-    .open-link { margin-top:auto; text-align:center; text-decoration:none; background:linear-gradient(135deg,#00d2ff 0%,#3a7bd5 100%); color:#030612; font-weight:700; font-size:13.5px; padding:11px 16px; border-radius:12px; transition:filter 0.2s,transform 0.2s; }
-    .open-link:hover { filter:brightness(1.12); transform:translateY(-1px); }
-    .neighbors-title { font-size:12px; color:var(--muted); margin-top:2px; }
-    .neighbor-item { font-size:12px; padding:7px 10px; border-radius:8px; cursor:pointer; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); transition:border-color 0.2s; }
-    .neighbor-item:hover { border-color:var(--accent); }
+    :root {
+      --bg: #1e1b2e;
+      --panel: #2a243d;
+      --card: #352e4d;
+      --border: #524873;
+      --text: #fdf6e3;
+      --muted: #b8b0cc;
+      --accent: #ffd166;
+      --green: #4ade80;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Segoe UI", sans-serif;
+      min-height: 100vh; display: flex; flex-direction: column;
+    }
+    header {
+      padding: 12px 20px; background: var(--panel); border-bottom: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .title-wrap { display: flex; align-items: center; gap: 10px; }
+    .title-wrap h1 { font-size: 18px; color: var(--accent); letter-spacing: 0.5px; }
+    .status { font-size: 12.5px; color: var(--muted); }
+    .head-actions { display: flex; gap: 8px; align-items: center; }
+    .btn {
+      background: var(--card); color: var(--text); border: 2px solid var(--border);
+      border-radius: 10px; padding: 7px 13px; font-size: 13px; cursor: pointer; font-weight: 600;
+      transition: transform 0.1s, border-color 0.2s;
+    }
+    .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+
+    main {
+      flex: 1; display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px;
+      padding: 16px 20px; max-width: 1440px; width: 100%; margin: 0 auto;
+    }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+
+    .stage-box {
+      background: var(--panel); border: 3px solid var(--border); border-radius: 16px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+    canvas {
+      width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 10px;
+      image-rendering: pixelated; image-rendering: crisp-edges;
+      background: #2b221e; border: 2px solid #45362e; cursor: pointer;
+    }
+    .stage-hint {
+      font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+    }
+
+    .catalog-box {
+      background: var(--panel); border: 3px solid var(--border); border-radius: 16px;
+      padding: 14px; display: flex; flex-direction: column; gap: 12px;
+      max-height: calc(100vh - 100px);
+    }
+    .search-input {
+      width: 100%; padding: 10px 14px; border-radius: 10px; border: 2px solid var(--border);
+      background: #1a1626; color: var(--text); font-size: 14px; outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab {
+      background: #1a1626; color: var(--muted); border: 1.5px solid var(--border);
+      border-radius: 999px; padding: 5px 11px; font-size: 12px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .tab.active { background: var(--accent); color: #1e1b2e; border-color: var(--accent); font-weight: 700; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    .book-list {
+      flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px;
+    }
+    .book-card {
+      background: var(--card); border: 2px solid transparent; border-radius: 11px;
+      padding: 11px 13px; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    }
+    .book-card:hover { border-color: #7c6ea6; background: #3f375c; }
+    .book-card.selected { border-color: var(--accent); background: #463d66; }
+    .book-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .book-id { font-size: 11.5px; font-weight: 700; color: var(--accent); }
+    .book-date { font-size: 11.5px; color: var(--muted); }
+    .book-title { font-size: 14px; font-weight: 600; line-height: 1.45; color: #fff; }
+
+    .desk-card {
+      background: #1a1626; border: 2px solid var(--accent); border-radius: 12px;
+      padding: 13px 15px; display: none; flex-direction: column; gap: 8px;
+    }
+    .desk-card.show { display: flex; }
+    .desk-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .desk-badge { font-size: 11.5px; background: rgba(255,209,102,0.16); color: var(--accent); padding: 2px 9px; border-radius: 999px; }
+    .desk-summary { font-size: 13px; line-height: 1.6; color: #e2dcf2; }
+    .desk-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .desk-tag { font-size: 11px; background: var(--card); color: var(--muted); padding: 2px 8px; border-radius: 6px; }
+    .desk-link {
+      display: inline-block; text-align: center; text-decoration: none;
+      background: var(--green); color: #0f2417; font-weight: 700; font-size: 13.5px;
+      padding: 9px 14px; border-radius: 9px; margin-top: 2px;
+    }
+    .desk-link:hover { filter: brightness(1.08); }
   </style>
-  <script type="importmap">
-    { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
-  </script>
 </head>
 <body>
-  <div id="canvas-container"></div>
-  <div class="hud-top">
-    <div class="brand">
-      <div class="pulse-dot"></div>
-      <div><h1>3D 腦區圖書館｜個人知識星圖</h1><small id="status-text">載入神經網路中...</small></div>
+  <header>
+    <div class="title-wrap">
+      <span style="font-size:24px">📚</span>
+      <div>
+        <h1>像素風知識圖書館｜小館員為您找書</h1>
+        <div id="status" class="status">正在整理書架中...</div>
+      </div>
     </div>
-    <div class="controls-bar">
-      <button id="btn-sidebar" class="btn active">📚 館藏目錄</button>
-      <input id="search" class="search-box" type="text" placeholder="搜尋神經元、標籤、法規… (/)" />
-      <button id="btn-mode" class="btn active">🧠 腦區分館</button>
-      <button id="btn-recent" class="btn gold">✨ 近期新增</button>
-      <button id="btn-pulse" class="btn">⚡ 腦波脈衝</button>
-      <button id="btn-reset" class="btn">↺ 全腦視角</button>
-      <button id="btn-sync" class="btn">☁️ 同步館藏</button>
+    <div class="head-actions">
+      <button id="btn-sync" class="btn">☁️ 同步最新館藏</button>
     </div>
-  </div>
-  <aside id="sidebar">
-    <div class="sidebar-head"><span>🏛️ 分館導覽目錄</span><span id="sidebar-count" style="font-size:11px;color:var(--muted)">0 筆</span></div>
-    <div id="sidebar-body" class="sidebar-body"></div>
-  </aside>
-  <div class="hud-bottom">
-    <div id="pills" class="pills"></div>
-    <div class="hint">左鍵旋轉｜滾輪縮放｜點擊神經元開啟聚光燈聚焦</div>
-  </div>
-  <div id="tooltip"><div class="tt-cat"></div><div class="tt-title"></div></div>
-  <aside id="drawer">
-    <div class="drawer-head"><span id="d-cat" class="badge"></span><button id="d-close" class="close-btn">&times;</button></div>
-    <h2 id="d-title"></h2>
-    <div class="meta-row"><span id="d-id"></span><span id="d-date"></span><span id="d-status"></span></div>
-    <div id="d-summary" class="summary-box"></div>
-    <div id="d-tags" class="tags"></div>
-    <div class="neighbors-title">🔗 關聯神經突觸</div>
-    <div id="d-neighbors" style="display:flex;flex-direction:column;gap:6px;"></div>
-    <a id="d-link" class="open-link" href="#" target="_blank" rel="noopener">開啟原始資料 ↗</a>
-  </aside>
-  <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+  </header>
 
+  <main>
+    <section class="stage-box">
+      <canvas id="libCanvas" width="480" height="320"></canvas>
+      <div class="stage-hint">
+        <span>💡 點擊右邊任一本書，或直接點地圖上的書櫃，小館員就會跑去幫你拿書！</span>
+        <span id="lib-action">狀態：櫃檯待命中</span>
+      </div>
+    </section>
+
+    <section class="catalog-box">
+      <input id="search" class="search-input" type="text" placeholder="🔍 搜尋書名、法規、標籤或編號..." />
+      <div id="tabs" class="tabs"></div>
+      <div id="book-list" class="book-list"></div>
+      <div id="desk-card" class="desk-card">
+        <div class="desk-head">
+          <span id="dc-badge" class="desk-badge"></span>
+          <span id="dc-date" class="book-date"></span>
+        </div>
+        <div id="dc-title" class="book-title"></div>
+        <div id="dc-summary" class="desk-summary"></div>
+        <div id="dc-tags" class="desk-tags"></div>
+        <a id="dc-link" class="desk-link" href="#" target="_blank" rel="noopener">📖 開啟這份資料 ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
     const SHEET_ID = '1fG1zWDgGUuRSaa16Cc7WQ0esDrQ9SpXol_FH95yUeeg';
     const SHEET_NAME = '館藏總目錄';
-    const WING_CONFIG = {
-      '生醫與法規深度研究': { color: 0x4deeea, label: '🧬 前額葉｜生醫與法規館', center: new THREE.Vector3(2.8, 3.6, 7.2) },
-      '個人週報與系統':     { color: 0x5da9ff, label: '🧠 前額葉｜週報決策中樞', center: new THREE.Vector3(-2.8, 3.8, 7.2) },
-      'NotebookLM 文獻庫':  { color: 0xff6b9d, label: '📚 左顳葉｜文獻與知識庫', center: new THREE.Vector3(-5.8, -0.4, 1.5) },
-      'Granola 會議紀錄':   { color: 0xb57edc, label: '📝 右顳葉｜會議實務館',   center: new THREE.Vector3(5.8, -0.4, 1.5) },
-      '專案與展會資料夾':   { color: 0x74ee15, label: '📁 頂葉｜專案與展會館',   center: new THREE.Vector3(0, 6.2, -1.8) },
-      'DeepTech 趨勢日報':  { color: 0xffe700, label: '📡 枕葉｜趨勢雷達館',     center: new THREE.Vector3(0, 0.8, -8.2) }
-    };
-    const FALLBACK_COLORS = [0x4deeea, 0x74ee15, 0xb57edc, 0xffe700, 0xff6b9d, 0x5da9ff, 0xff9f43];
-    const FALLBACK_DATA = [
-      { id:'KB-132', cat:'個人週報與系統', title:'3D 個人大腦｜神經知識星圖前端原始碼與部署指南', date:'2026-12-08', tags:'3D大腦,Three.js,知識星圖', summary:'結合雙半球大腦輪廓與圖書館分館秩序的 3D 互動知識庫介面。', url:'https://docs.google.com/document/d/14l1LkEeZGGd3F23zlJvCUFHn5B-YxRkADQYvey0DnEM/edit?usp=drivesdk', status:'已完成' },
-      { id:'KB-131', cat:'生醫與法規深度研究', title:'生醫與法規持續深度研究報告｜BioMed &amp; Regulatory Living Report', date:'2026-12-07', tags:'生醫與法規,器官晶片,外泌體,TFDA,FDA,EU MDR', summary:'整合生物晶片、器官晶片、外泌體與智慧醫材內部專案，持續追蹤歐盟、美國與台灣法規動態。', url:'https://docs.google.com/document/d/1ZeImCtsJMLckJwOSCD5KIn2STmQtAJS5NI3UvAJJyHg/edit?usp=drivesdk', status:'進行中' },
-      { id:'KB-130', cat:'個人週報與系統', title:'個人每週深度研究總報｜Living Deep Research Report', date:'2026-12-07', tags:'深度研究,跨領域,每週自動更新,知識庫', summary:'跨領域整合個人新筆記、Granola 會議與最新科技網路脈動之活體週報。', url:'https://docs.google.com/document/d/1YPe5YzzTlY_-Ccp_KuQ9qiO6ARio2slkx8lyuXDqtd8/edit?usp=drivesdk', status:'進行中' },
-      { id:'KB-129', cat:'NotebookLM 文獻庫', title:'Biochips and Human Emulation (53 份文獻)', date:'2026-12-06', tags:'器官晶片,微流體,Emulate,ISTAND,市場規模', summary:'涵蓋全球器官晶片市場 CAGR 37.7%、Emulate Liver-Chip S1 與 FDA ISTAND 等 53 份深度文獻。', url:'https://notebooklm.google.com/notebook/c341dab9-354c-4ea5-9896-1c308ae3e4b2', status:'已歸檔' },
-      { id:'KB-105', cat:'Granola 會議紀錄', title:'成大涂庭源｜QL Platform 3D 培養與器官晶片會議審', date:'2026-10-21', tags:'器官晶片,成大,RUO,水膠,微孔陣列', summary:'5x5/10x10 微孔陣列結合動態灌流與水膠薄膜，台灣專利獲證、近期走 RUO 試劑盒商轉。', url:'https://docs.google.com/document/d/1OzIE6gkmmalL8YxVfdN2TppqNJSzuD06BhaZXCq9Fho/edit?usp=drivesdk', status:'追蹤中' },
-      { id:'KB-108', cat:'Granola 會議紀錄', title:'德國 Fraunhofer IGB｜TIRS 外泌體分選技術交流', date:'2026-11-16', tags:'外泌體,TIRS,德國MDR,微流體,台德合作', summary:'全內反射散射與晶圓級外泌體分選晶片互補合作，須注意德國 MDR 外泌體法規邊界。', url:'https://docs.google.com/document/d/1nNnVb6UPH6_ZysCUNsbsEVQKRf6XHTb2knptfBTxM6A/edit?usp=drivesdk', status:'追蹤中' },
-      { id:'KB-112', cat:'專案與展會資料夾', title:'北醫智慧細胞工程｜多孔 PET 膜與 RhE / BBB 器官晶片', date:'2026-12-06', tags:'器官晶片,細胞片層,OECD,北醫,CDMO', summary:'第一曲線 RhE 表皮替代模型，第二曲線 BBB 與腸道晶片，第三曲線延伸細胞片層再生醫療。', url:'https://drive.google.com/file/d/1oLbLnSyTBWAqPNhX1Pb2p4uNoAkK7kKn/view?usp=drivesdk', status:'已歸檔' },
-      { id:'KB-088', cat:'DeepTech 趨勢日報', title:'歐盟 EUDAMED 首四模組強制與 FDA 生成式 AI 討論文件', date:'2026-11-25', tags:'EU MDR,EUDAMED,FDA,生成式AI,法規', summary:'歐盟 EUDAMED 自 2026-05-28 強制使用首四模組；FDA 推動生成式 AI 醫材與 PCCP 監管。', url:'https://docs.google.com/spreadsheets/d/1fG1zWDgGUuRSaa16Cc7WQ0esDrQ9SpXol_FH95yUeeg/edit', status:'已歸檔' }
+
+    const SHELVES = [
+      { key: '生醫與法規深度研究', label: '生醫與法規', color: '#38bdf8', x: 40,  y: 64 },
+      { key: '個人週報與系統',     label: '個人週報',   color: '#60a5fa', x: 188, y: 64 },
+      { key: 'NotebookLM 文獻庫',  label: 'NotebookLM', color: '#f472b6', x: 336, y: 64 },
+      { key: 'Granola 會議紀錄',   label: 'Granola 會議', color: '#c084fc', x: 40,  y: 184 },
+      { key: '專案與展會資料夾',   label: '專案資料夾', color: '#4ade80', x: 188, y: 184 },
+      { key: 'DeepTech 趨勢日報',  label: 'DeepTech',   color: '#facc15', x: 336, y: 184 }
     ];
 
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x030612, 0.0075);
-    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 450);
-    const DEFAULT_CAM = new THREE.Vector3(0, 10, 44);
-    camera.position.copy(DEFAULT_CAM);
+    const FALLBACK_DATA = [
+      { id:'KB-133', cat:'個人週報與系統', title:'像素風知識圖書館｜小館員互動網頁原始碼與指南', date:'2026-12-09', tags:'像素風,圖書館,小館員', summary:'極輕量 2D 像素風圖書館，由可愛小館員親自走到書櫃取書並交付。', url:'https://docs.google.com/document/d/1ZAOk2tSeEQZVOq9jNM-n_-9BUZmzNPRkYI3QHETccfw/edit?usp=drivesdk' },
+      { id:'KB-131', cat:'生醫與法規深度研究', title:'生醫與法規持續深度研究報告｜BioMed & Regulatory Living Report', date:'2026-12-07', tags:'生醫與法規,器官晶片,外泌體,TFDA,FDA,EU MDR', summary:'整合生物晶片、器官晶片與外泌體專案，持續追蹤歐盟、美國與台灣最新法規。', url:'https://docs.google.com/document/d/1ZeImCtsJMLckJwOSCD5KIn2STmQtAJS5NI3UvAJJyHg/edit?usp=drivesdk' },
+      { id:'KB-130', cat:'個人週報與系統', title:'個人每週深度研究總報｜Living Deep Research Report', date:'2026-12-07', tags:'深度研究,跨領域,每週自動更新', summary:'跨領域整合個人新筆記、會議紀錄與科技趨勢之活體週報。', url:'https://docs.google.com/document/d/1YPe5YzzTlY_-Ccp_KuQ9qiO6ARio2slkx8lyuXDqtd8/edit?usp=drivesdk' },
+      { id:'KB-129', cat:'NotebookLM 文獻庫', title:'Biochips and Human Emulation (53 份文獻)', date:'2026-12-06', tags:'器官晶片,微流體,Emulate,ISTAND', summary:'涵蓋全球器官晶片市場與 FDA ISTAND 等 53 份核心文獻。', url:'https://notebooklm.google.com/notebook/c341dab9-354c-4ea5-9896-1c308ae3e4b2' },
+      { id:'KB-105', cat:'Granola 會議紀錄', title:'成大涂庭源｜QL Platform 3D 培養與器官晶片會議審', date:'2026-10-21', tags:'器官晶片,成大,RUO,水膠', summary:'5x5/10x10 微孔陣列結合動態灌流，台灣專利獲證並走 RUO 商轉。', url:'https://docs.google.com/document/d/1OzIE6gkmmalL8YxVfdN2TppqNJSzuD06BhaZXCq9Fho/edit?usp=drivesdk' },
+      { id:'KB-112', cat:'專案與展會資料夾', title:'北醫智慧細胞工程｜多孔 PET 膜與 RhE / BBB 器官晶片', date:'2026-12-06', tags:'器官晶片,細胞片層,北醫,CDMO', summary:'RhE 表皮替代模型延伸至 BBB 晶片與細胞片層再生醫療。', url:'https://drive.google.com/file/d/1oLbLnSyTBWAqPNhX1Pb2p4uNoAkK7kKn/view?usp=drivesdk' },
+      { id:'KB-088', cat:'DeepTech 趨勢日報', title:'歐盟 EUDAMED 首四模組強制與 FDA 生成式 AI 討論文件', date:'2026-11-25', tags:'EU MDR,EUDAMED,FDA,生成式AI', summary:'歐盟 EUDAMED 自 2026-05-28 強制使用首四模組，FDA 推動生成式 AI 醫材監管。', url:'https://docs.google.com/spreadsheets/d/1fG1zWDgGUuRSaa16Cc7WQ0esDrQ9SpXol_FH95yUeeg/edit' }
+    ];
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    document.getElementById('canvas-container').appendChild(renderer.domElement);
+    let items = [], activeCat = 'ALL', searchQuery = '', selectedId = null;
 
-    const composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-    const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.05, 0.55, 0.2);
-    composer.addPass(bloomPass);
+    // --- Librarian State Machine ---
+    const HOME = { x: 240, y: 252 };
+    const lib = {
+      x: HOME.x, y: HOME.y, state: 'IDLE', waypoints: [],
+      targetShelf: null, pendingBook: null, holdingBook: null,
+      bubble: '歡迎光臨！點右邊書單我幫你拿 📖', timer: 0, walkFrame: 0, facing: 1
+    };
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.35;
-    controls.minDistance = 6;
-    controls.maxDistance = 120;
+    function getShelf(cat) {
 
-    function createBrainCortexShell() {
-      const count = 1800, pos = new Float32Array(count * 3), col = new Float32Array(count * 3);
-      const c1 = new THREE.Color(0x1f6feb), c2 = new THREE.Color(0x4deeea);
-      for (let i = 0; i < count; i++) {
-        const hemi = i % 2 === 0 ? 1 : -1, theta = Math.random() * Math.PI * 2, phi = Math.acos(2 * Math.random() - 1);
-        let x = Math.sin(phi) * Math.cos(theta), y = Math.cos(phi), z = Math.sin(phi) * Math.sin(theta);
-        if (y < 0) y *= 0.62;
-        const frontalTaper = z > 0 ? 1 - 0.18 * z : 1 - 0.08 * Math.abs(z);
-        x = (Math.abs(x) * 7.6 * frontalTaper + 0.65) * hemi;
-        y = y * 8.8 + 1.4 + Math.sin(z * 1.4) * 0.55;
-        z = z * 11.6;
-        const ripple = 1 + 0.04 * Math.sin(x * 1.3) * Math.cos(y * 1.3) * Math.sin(z * 1.1);
-        pos[i*3] = x * ripple; pos[i*3+1] = y * ripple; pos[i*3+2] = z * ripple;
-        const mix = c1.clone().lerp(c2, Math.random() * 0.6);
-        col[i*3] = mix.r; col[i*3+1] = mix.g; col[i*3+2] = mix.b;
+      return SHELVES.find(s => s.key === cat) || SHELVES[4];
+|---|
+
+    function sendLibrarianForBook(book) {
+      const shelf = getShelf(book.cat);
+      const px = shelf.x + 52, py = shelf.y + 48;
+      const aisleX = shelf.x < 180 ? 162 : 318;
+      const wps = [];
+      if (shelf.y < 140) {
+        wps.push({ x: lib.x, y: 242 }, { x: aisleX, y: 242 }, { x: aisleX, y: 146 }, { x: px, y: 146 }, { x: px, y: py });
+      } else {
+        wps.push({ x: lib.x, y: 242 }, { x: px, y: 242 }, { x: px, y: py });
       }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      return new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.13, vertexColors: true, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false }));
-    }
-    const cortexShell = createBrainCortexShell();
-    scene.add(cortexShell);
-
-    const starGeo = new THREE.BufferGeometry(), starPos = new Float32Array(900 * 3);
-    for (let i = 0; i < 900 * 3; i++) starPos[i] = (Math.random() - 0.5) * 200;
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ size: 0.2, color: 0x3b5998, transparent: true, opacity: 0.4 })));
-
-    function createLabelSprite(text, colorHex) {
-      const canvas = document.createElement('canvas');
-      canvas.width = 512; canvas.height = 110;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = 'rgba(6, 12, 28, 0.78)';
-      ctx.strokeStyle = '#' + colorHex.toString(16).padStart(6, '0');
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.roundRect(16, 16, 480, 78, 22); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#eaf2ff'; ctx.font = 'bold 26px "Noto Sans TC", sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 256, 56);
-      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthTest: false }));
-      sprite.scale.set(8.5, 1.85, 1);
-      return sprite;
+      lib.waypoints = wps;
+      lib.targetShelf = shelf;
+      lib.pendingBook = book;
+      lib.holdingBook = null;
+      lib.state = 'WALK_TO_SHELF';
+      lib.bubble = `🔍 幫你找 ${book.id}！`;
+      document.getElementById('lib-action').textContent = `狀態：前往「${shelf.label}」書櫃取書中…`;
     }
 
-    const MODES = ['BRAIN', 'LIBRARY', 'GALAXY'];
-    const MODE_LABELS = { BRAIN: '🧠 腦區分館', LIBRARY: '🏛️ 懸浮書牆', GALAXY: '🌌 領域星圖' };
-    let modeIdx = 0, items = [], nodeMeshes = [], hubRings = [], connections = [], pulseParticles = [];
-    let activeCategory = 'ALL', recentOnly = false, searchQuery = '', selectedNode = null, flyTarget = null;
-    const nodesGroup = new THREE.Group(), linesGroup = new THREE.Group(), pulsesGroup = new THREE.Group(), labelsGroup = new THREE.Group(), ringsGroup = new THREE.Group();
-    scene.add(linesGroup, pulsesGroup, nodesGroup, ringsGroup, labelsGroup);
-
-    function getWing(cat, idx = 0) {
-      if (WING_CONFIG[cat]) return WING_CONFIG[cat];
-      const angle = (idx / 6) * Math.PI * 2;
-      return { color: FALLBACK_COLORS[idx % FALLBACK_COLORS.length], label: `📌 ${cat}`, center: new THREE.Vector3(Math.cos(angle) * 6, ((idx % 3) - 1) * 3, Math.sin(angle) * 6) };
-    }
-
-    function isRecentItem(dateStr) {
-      if (!dateStr) return false;
-      const d = new Date(dateStr);
-      if (isNaN(d)) return false;
-      const diffDays = (new Date() - d) / (1000 * 60 * 60 * 24);
-      return diffDays <= 14 && diffDays >= -2;
-    }
-
-    function computePositions(list) {
-      const cats = [...new Set(list.map(d => d.cat))];
-      const grouped = {};
-      cats.forEach(c => grouped[c] = []);
-      list.forEach(item => grouped[item.cat].push(item));
-      const wallRadius = Math.max(22, cats.length * 3.8);
-
-      cats.forEach((cat, cIdx) => {
-        const wing = getWing(cat, cIdx), group = grouped[cat];
-        group.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-        const wallAngle = ((cIdx / Math.max(1, cats.length - 1)) - 0.5) * Math.PI * 0.85;
-        const wallCenter = new THREE.Vector3(Math.sin(wallAngle) * wallRadius, 1.5, -Math.cos(wallAngle) * wallRadius + 10);
-        const wallRight = new THREE.Vector3(Math.cos(wallAngle), 0, Math.sin(wallAngle));
-
-        group.forEach((item, k) => {
-          const phi = Math.acos(1 - 2 * ((k + 0.5) / Math.max(1, group.length)));
-          const theta = Math.PI * (1 + Math.sqrt(5)) * k;
-          const r = 1.2 + Math.cbrt((k + 1) / Math.max(1, group.length)) * 3.1;
-          item.brainPos = new THREE.Vector3(wing.center.x + Math.sin(phi) * Math.cos(theta) * r, wing.center.y + Math.cos(phi) * r * 0.85, wing.center.z + Math.sin(phi) * Math.sin(theta) * r);
-          const cols = Math.min(6, Math.max(3, Math.ceil(Math.sqrt(group.length))));
-          const col = k % cols, row = Math.floor(k / cols);
-          const localX = (col - (cols - 1) / 2) * 1.95, localY = (Math.ceil(group.length / cols) / 2 - row) * 1.95;
-          item.libraryPos = wallCenter.clone().addScaledVector(wallRight, localX).add(new THREE.Vector3(0, localY, 0));
-          const gAng = (cIdx / Math.max(1, cats.length)) * Math.PI * 2;
-          item.galaxyPos = new THREE.Vector3(Math.cos(gAng) * 17 + Math.sin(phi) * Math.cos(theta) * (2.5 + (k % 3)), ((cIdx % 3) - 1) * 5 + Math.cos(phi) * 3.5, Math.sin(gAng) * 17 + Math.sin(phi) * Math.sin(theta) * (2.5 + (k % 3)));
-          item.currentPos = item.brainPos.clone();
-          item.wallLabelPos = wallCenter.clone().add(new THREE.Vector3(0, (Math.ceil(group.length / cols) / 2) * 1.95 + 2.6, 0));
-          item.brainLabelPos = wing.center.clone().add(new THREE.Vector3(0, 4.3, 0));
-        });
-      });
-      return { cats, grouped };
-    }
-
-    function createCurve(p1, p2) {
-      const mid = p1.clone().add(p2).multiplyScalar(0.5);
-      mid.y += 1.2;
-      return new THREE.QuadraticBezierCurve3(p1, mid, p2);
-    }
-
-    function buildGraph(data) {
-      items = data;
-      const { cats, grouped } = computePositions(items);
-      [nodesGroup, linesGroup, pulsesGroup, labelsGroup, ringsGroup].forEach(g => { while (g.children.length) g.remove(g.children[0]); });
-      nodeMeshes = []; hubRings = []; connections = []; pulseParticles = [];
-
-      const sphereGeo = new THREE.SphereGeometry(0.42, 18, 18), ringGeo = new THREE.TorusGeometry(0.85, 0.045, 8, 36);
-      items.forEach((item) => {
-        const wing = getWing(item.cat, cats.indexOf(item.cat));
-        const isHub = item.id === 'KB-131' || item.id === 'KB-130' || item.cat === 'NotebookLM 文獻庫';
-        const isNew = isRecentItem(item.date);
-        const scale = isHub ? 1.55 : isNew ? 1.18 : 0.88;
-        const mesh = new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({ color: wing.color, transparent: true, opacity: 0.95 }));
-        mesh.position.copy(item.currentPos); mesh.scale.setScalar(scale);
-        mesh.userData = { item, baseScale: scale, isNew, neighbors: [], visible: true };
-        nodesGroup.add(mesh); nodeMeshes.push(mesh);
-
-        if (isHub || isNew) {
-          const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: isNew ? 0xffd166 : wing.color, transparent: true, opacity: 0.75 }));
-          ring.position.copy(item.currentPos); ring.scale.setScalar(isHub ? 1.25 : 0.9);
-          ringsGroup.add(ring); hubRings.push({ ring, mesh, speed: isHub ? 0.9 : 1.5 });
-        }
-      });
-
-      cats.forEach((cat, cIdx) => {
-        const wing = getWing(cat, cIdx), sample = grouped[cat][0];
-        const sprite = createLabelSprite(`${wing.label} (${grouped[cat].length})`, wing.color);
-        sprite.position.copy(sample.brainLabelPos);
-        sprite.userData = { brainPos: sample.brainLabelPos, libraryPos: sample.wallLabelPos };
-        labelsGroup.add(sprite);
-      });
-
-      for (let i = 0; i < items.length; i++) {
-        const a = items[i], aTags = new Set((a.tags || '').split(/[,，\s]+/).filter(Boolean));
-        let linked = 0;
-        for (let j = i + 1; j < items.length && linked < 4; j++) {
-          const b = items[j], sharedTag = (b.tags || '').split(/[,，\s]+/).filter(Boolean).some(t => aTags.has(t));
-          if (a.cat === b.cat || sharedTag) {
-            const curve = createCurve(a.currentPos, b.currentPos);
-            const lineMat = new THREE.LineBasicMaterial({ color: sharedTag && a.cat !== b.cat ? 0xffffff : getWing(a.cat).color, transparent: true, opacity: sharedTag && a.cat !== b.cat ? 0.24 : 0.14, blending: THREE.AdditiveBlending });
-            const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(18)), lineMat);
-            linesGroup.add(line); connections.push({ i, j, line, curve, baseOpacity: lineMat.opacity });
-            nodeMeshes[i].userData.neighbors.push(nodeMeshes[j]); nodeMeshes[j].userData.neighbors.push(nodeMeshes[i]);
-            linked++;
+    function updateLibrarian(dt) {
+      lib.timer += dt;
+      if (lib.state === 'WALK_TO_SHELF' || lib.state === 'WALK_TO_DESK') {
+        const wp = lib.waypoints[0];
+        if (!wp) {
+          if (lib.state === 'WALK_TO_SHELF') {
+            lib.state = 'PICKING'; lib.timer = 0; lib.bubble = '📖 找到了！拿下來…';
+          } else {
+            lib.state = 'DELIVERED'; lib.timer = 0; lib.bubble = '✨ 拿回來囉，請慢用！';
+            if (lib.pendingBook) showDeskCard(lib.pendingBook);
+            lib.holdingBook = null;
+            document.getElementById('lib-action').textContent = '狀態：已交付書籍，櫃檯待命中';
           }
+          return;
+        }
+        const dx = wp.x - lib.x, dy = wp.y - lib.y, dist = Math.hypot(dx, dy);
+        const speed = 135;
+        if (dist <= speed * dt) {
+          lib.x = wp.x; lib.y = wp.y; lib.waypoints.shift();
+        } else {
+          lib.x += (dx / dist) * speed * dt;
+          lib.y += (dy / dist) * speed * dt;
+          if (Math.abs(dx) > 1) lib.facing = dx > 0 ? 1 : -1;
+          lib.walkFrame += dt * 12;
+        }
+      } else if (lib.state === 'PICKING' && lib.timer > 0.75) {
+        lib.holdingBook = lib.targetShelf ? lib.targetShelf.color : '#ffd166';
+        const shelf = lib.targetShelf;
+        const aisleX = shelf.x < 180 ? 162 : 318;
+        if (shelf.y < 140) {
+          lib.waypoints = [{ x: lib.x, y: 146 }, { x: aisleX, y: 146 }, { x: aisleX, y: 242 }, { x: HOME.x, y: 242 }, { x: HOME.x, y: HOME.y }];
+        } else {
+          lib.waypoints = [{ x: lib.x, y: 242 }, { x: HOME.x, y: 242 }, { x: HOME.x, y: HOME.y }];
+        }
+        lib.state = 'WALK_TO_DESK';
+        lib.bubble = '📦 抱回櫃檯給你！';
+        document.getElementById('lib-action').textContent = '狀態：抱著書走回借書櫃檯…';
+      }
+    }
+
+    // --- Pixel Art Drawing ---
+    const canvas = document.getElementById('libCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    function drawPixelRect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+
+    function drawScene(now) {
+      // Wall & Windows
+      drawPixelRect(0, 0, 480, 48, '#3d314a');
+      drawPixelRect(0, 44, 480, 4, '#241c2e');
+      [75, 224, 373].forEach(wx => {
+        drawPixelRect(wx, 8, 32, 30, '#7dd3fc');
+        drawPixelRect(wx + 15, 8, 2, 30, '#3d314a');
+        drawPixelRect(wx, 22, 32, 2, '#3d314a');
+      });
+      // Wood Floor Planks
+      for (let fy = 48; fy < 320; fy += 16) {
+        for (let fx = 0; fx < 480; fx += 32) {
+          drawPixelRect(fx, fy, 32, 16, ((fx / 32 + fy / 16) % 2 === 0) ? '#5c4033' : '#53382c');
+          drawPixelRect(fx, fy + 15, 32, 1, '#432c22');
         }
       }
+      // Cozy Central Rug
+      drawPixelRect(145, 118, 190, 62, '#7f1d1d');
+      drawPixelRect(151, 124, 178, 50, '#991b1b');
+      drawPixelRect(155, 128, 170, 42, '#b45309');
+      drawPixelRect(159, 132, 162, 34, '#991b1b');
 
-      const pulseGeo = new THREE.SphereGeometry(0.15, 8, 8);
-      connections.slice(0, 70).forEach((conn, idx) => {
-        const pMesh = new THREE.Mesh(pulseGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }));
-        pulsesGroup.add(pMesh); pulseParticles.push({ mesh: pMesh, conn, t: (idx * 0.13) % 1, speed: 0.18 + (idx % 5) * 0.05 });
+      // Potted Pixel Plants
+      [[14, 54], [450, 54], [14, 276], [450, 276]].forEach(([px, py]) => {
+        drawPixelRect(px + 2, py + 12, 12, 10, '#b45309');
+        drawPixelRect(px, py + 4, 16, 8, '#22c55e');
+        drawPixelRect(px + 4, py, 8, 6, '#4ade80');
       });
 
-      renderPills(cats); renderSidebar(cats, grouped); applyFilter();
-    }
-
-    function renderSidebar(cats, grouped) {
-      document.getElementById('sidebar-count').textContent = `${items.length} 筆`;
-      const body = document.getElementById('sidebar-body'); body.innerHTML = '';
-      cats.forEach((cat, cIdx) => {
-        const color = '#' + getWing(cat, cIdx).color.toString(16).padStart(6, '0');
-        const wrap = document.createElement('div'); wrap.className = 'wing-group';
-        const head = document.createElement('div'); head.className = 'wing-header';
-        head.innerHTML = `<span style="color:${color}">${cat}</span><span style="color:var(--muted)">${grouped[cat].length}</span>`;
-        head.onclick = () => {
-          activeCategory = activeCategory === cat ? 'ALL' : cat; applyFilter();
-          const first = nodeMeshes.find(m => m.userData.item.cat === cat);
-          if (first) flyTarget = { target: first.position.clone(), camPos: first.position.clone().add(new THREE.Vector3(0, 4, 16)) };
-        };
-        const list = document.createElement('div'); list.className = 'wing-list';
-        grouped[cat].forEach(it => {
-          const row = document.createElement('div'); row.className = 'wing-item'; row.textContent = `${it.id}｜${it.title}`;
-          row.onclick = () => { const mesh = nodeMeshes.find(m => m.userData.item.id === it.id); if (mesh) focusNode(mesh); };
-          list.appendChild(row);
-        });
-        wrap.append(head, list); body.appendChild(wrap);
+      // 6 Bookshelves
+      const bookColors = ['#ef4444','#f59e0b','#10b981','#3b82f6','#ec4899','#eab308','#a855f7'];
+      SHELVES.forEach((s, idx) => {
+        const isTarget = lib.targetShelf === s && (lib.state === 'PICKING' || lib.state === 'WALK_TO_SHELF');
+        const isActiveTab = activeCat === s.key;
+        if (isTarget || isActiveTab) {
+          drawPixelRect(s.x - 3, s.y - 3, 110, 44, isTarget && Math.floor(now * 6) % 2 === 0 ? '#ffd166' : s.color);
+        }
+        drawPixelRect(s.x, s.y, 104, 38, '#6b4423');
+        drawPixelRect(s.x + 4, s.y + 4, 96, 13, '#2d1c10');
+        drawPixelRect(s.x + 4, s.y + 21, 96, 13, '#2d1c10');
+        // Colored book spines
+        for (let bx = 0; bx < 92; bx += 7) {
+          drawPixelRect(s.x + 6 + bx, s.y + 6, 5, 11, bookColors[(bx + idx) % bookColors.length]);
+          drawPixelRect(s.x + 6 + bx, s.y + 23, 5, 11, bookColors[(bx + idx + 3) % bookColors.length]);
+        }
+        // Clear Wooden Nameplate
+        drawPixelRect(s.x + 6, s.y - 16, 92, 14, '#1e1b2e');
+        ctx.strokeStyle = s.color; ctx.lineWidth = 1.5;
+        ctx.strokeRect(s.x + 6.5, s.y - 15.5, 91, 13);
+        ctx.fillStyle = '#fdf6e3'; ctx.font = 'bold 9.5px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(s.label, s.x + 52, s.y - 9);
       });
+
+      // Service Desk
+      drawPixelRect(184, 266, 112, 26, '#8b5a2b');
+      drawPixelRect(188, 262, 104, 6, '#a47148');
+      drawPixelRect(198, 255, 10, 7, '#ffd166'); // Desk lamp
+      drawPixelRect(268, 258, 12, 4, '#cbd5e1'); // Return tray
+
+      // Pixel Librarian
+      const bob = (lib.state === 'WALK_TO_SHELF' || lib.state === 'WALK_TO_DESK') ? Math.abs(Math.sin(lib.walkFrame)) * 3 : Math.sin(now * 3) * 0.8;
+      const lx = Math.round(lib.x), ly = Math.round(lib.y - bob);
+      // Shadow
+      drawPixelRect(lx - 7, lib.y + 8, 14, 4, 'rgba(0,0,0,0.35)');
+      // Legs
+      const step = (lib.state === 'WALK_TO_SHELF' || lib.state === 'WALK_TO_DESK') ? Math.sin(lib.walkFrame) * 3 : 0;
+      drawPixelRect(lx - 5, ly + 2 + step, 4, 7, '#1e3a8a');
+      drawPixelRect(lx + 1, ly + 2 - step, 4, 7, '#1e3a8a');
+      // Apron & Shirt
+      drawPixelRect(lx - 7, ly - 8, 14, 11, '#38bdf8');
+      drawPixelRect(lx - 5, ly - 6, 10, 9, '#fef3c7');
+      // Head & Hair & Glasses
+      drawPixelRect(lx - 6, ly - 19, 12, 11, '#fde68a');
+      drawPixelRect(lx - 7, ly - 22, 14, 5, '#78350f');
+      drawPixelRect(lx - 4, ly - 15, 3, 2, '#1e1b2e');
+      drawPixelRect(lx + 1, ly - 15, 3, 2, '#1e1b2e');
+      // Holding Book
+      if (lib.holdingBook) {
+        drawPixelRect(lx - 6, ly - 5, 12, 8, lib.holdingBook);
+        drawPixelRect(lx - 4, ly - 3, 8, 4, '#fff');
+      }
+
+      // Speech Bubble
+      if (lib.bubble) {
+        ctx.font = 'bold 10px "Noto Sans TC", sans-serif';
+        const tw = Math.min(220, ctx.measureText(lib.bubble).width + 16);
+        const bx = Math.max(8, Math.min(472 - tw, lx - tw / 2)), by = ly - 44;
+        drawPixelRect(bx, by, tw, 18, '#fdf6e3');
+        ctx.strokeStyle = '#1e1b2e'; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, tw, 18);
+        ctx.fillStyle = '#1e1b2e'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(lib.bubble, bx + tw / 2, by + 9.5);
+      }
     }
 
-    function renderPills(cats) {
-      const pillsEl = document.getElementById('pills'); pillsEl.innerHTML = '';
-      const allBtn = document.createElement('button'); allBtn.className = 'pill active';
-      allBtn.innerHTML = `<span class="pill-dot" style="background:#fff"></span>全部 (${items.length})`;
-      allBtn.onclick = () => { activeCategory = 'ALL'; updatePillActive(allBtn); applyFilter(); };
-      pillsEl.appendChild(allBtn);
-      cats.forEach((cat, idx) => {
-        const count = items.filter(d => d.cat === cat).length, color = '#' + getWing(cat, idx).color.toString(16).padStart(6, '0');
-        const btn = document.createElement('button'); btn.className = 'pill';
-        btn.innerHTML = `<span class="pill-dot" style="background:${color};box-shadow:0 0 8px ${color}"></span>${cat} (${count})`;
-        btn.onclick = () => { activeCategory = cat; updatePillActive(btn); applyFilter(); };
-        pillsEl.appendChild(btn);
-      });
-    }
-
-    function updatePillActive(target) {
-      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
-      target.classList.add('active');
-    }
-
-    function applyFilter() {
-      const q = searchQuery.trim().toLowerCase(), focusSet = selectedNode ? new Set([selectedNode, ...selectedNode.userData.neighbors]) : null;
-      nodeMeshes.forEach(m => {
-        const { item, isNew } = m.userData;
-        const visible = (activeCategory === 'ALL' || item.cat === activeCategory) && (!recentOnly || isNew) && (!q || [item.title, item.cat, item.tags, item.summary, item.id].join(' ').toLowerCase().includes(q)) && (!focusSet || focusSet.has(m));
-        m.material.opacity = visible ? 0.96 : 0.08; m.userData.visible = visible;
-      });
-      connections.forEach(c => {
-        const v = nodeMeshes[c.i].userData.visible && nodeMeshes[c.j].userData.visible;
-        c.line.material.opacity = v ? (selectedNode ? 0.55 : c.baseOpacity) : 0.02;
-      });
-    }
-
-    const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2(), tooltip = document.getElementById('tooltip');
-    window.addEventListener('pointermove', (e) => {
-      mouse.x = (e.clientX / window.innerWidth) * 2 - 1; mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(mouse, camera);
-      const hits = raycaster.intersectObjects(nodeMeshes);
-      if (hits.length > 0) {
-        const hit = hits[0].object; document.body.style.cursor = 'pointer'; tooltip.style.opacity = 1;
-        tooltip.style.left = (e.clientX + 14) + 'px'; tooltip.style.top = (e.clientY + 14) + 'px';
-        tooltip.querySelector('.tt-cat').textContent = `${hit.userData.item.id} · ${hit.userData.item.cat}`;
-        tooltip.querySelector('.tt-title').textContent = hit.userData.item.title;
-      } else { document.body.style.cursor = 'default'; tooltip.style.opacity = 0; }
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const cx = (e.clientX - rect.left) * (480 / rect.width);
+      const cy = (e.clientY - rect.top) * (320 / rect.height);
+      const hit = SHELVES.find(s => cx >= s.x - 4 && cx <= s.x + 108 && cy >= s.y - 18 && cy <= s.y + 40);
+      if (hit) {
+        activeCat = activeCat === hit.key ? 'ALL' : hit.key;
+        renderTabs(); renderList();
+        lib.targetShelf = hit;
+        lib.bubble = `📚 這裡是「${hit.label}」書櫃！`;
+      }
     });
 
-    window.addEventListener('click', (e) => {
-      if (e.target.closest('.hud-top, .hud-bottom, #drawer, #sidebar')) return;
-      raycaster.setFromCamera(mouse, camera);
-      const hits = raycaster.intersectObjects(nodeMeshes);
-      if (hits.length > 0) focusNode(hits[0].object); else clearFocus();
-    });
-
-    function focusNode(mesh) {
-      selectedNode = mesh; controls.autoRotate = false;
-      const { item, neighbors } = mesh.userData;
-      flyTarget = { target: mesh.position.clone(), camPos: mesh.position.clone().add(new THREE.Vector3(0, 2.2, 10.5)) };
-      document.getElementById('d-cat').textContent = item.cat; document.getElementById('d-title').textContent = item.title;
-      document.getElementById('d-id').textContent = item.id; document.getElementById('d-date').textContent = item.date || '—';
-      document.getElementById('d-status').textContent = item.status || '已收錄'; document.getElementById('d-summary').textContent = item.summary || '尚無摘要';
-      const tagsEl = document.getElementById('d-tags'); tagsEl.innerHTML = '';
-      (item.tags || '').split(/[,，]+/).filter(Boolean).forEach(t => { const s = document.createElement('span'); s.className = 'tag'; s.textContent = '#' + t.trim(); tagsEl.appendChild(s); });
-      const nbEl = document.getElementById('d-neighbors'); nbEl.innerHTML = '';
-      neighbors.slice(0, 5).forEach(nb => {
-        const div = document.createElement('div'); div.className = 'neighbor-item';
-        div.textContent = `${nb.userData.item.id}｜${nb.userData.item.title}`; div.onclick = () => focusNode(nb); nbEl.appendChild(div);
+    // --- UI Rendering ---
+    function renderTabs() {
+      const el = document.getElementById('tabs'); el.innerHTML = '';
+      const addTab = (key, label, color) => {
+        const b = document.createElement('button');
+        b.className = 'tab' + (activeCat === key ? ' active' : '');
+        b.innerHTML = (color ? `<span class="dot" style="background:${color}"></span>` : '') + label;
+        b.onclick = () => { activeCat = key; renderTabs(); renderList(); };
+        el.appendChild(b);
+      };
+      addTab('ALL', `全部 (${items.length})`, null);
+      SHELVES.forEach(s => {
+        const cnt = items.filter(i => i.cat === s.key).length;
+        if (cnt > 0) addTab(s.key, `${s.label} (${cnt})`, s.color);
       });
-      const linkEl = document.getElementById('d-link'); linkEl.href = item.url || '#'; linkEl.style.display = item.url ? 'block' : 'none';
-      document.getElementById('drawer').classList.add('open'); applyFilter();
     }
 
-    function clearFocus() { selectedNode = null; document.getElementById('drawer').classList.remove('open'); applyFilter(); }
+    function renderList() {
+      const el = document.getElementById('book-list'); el.innerHTML = '';
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = items.filter(it => {
+        const mc = activeCat === 'ALL' || it.cat === activeCat;
+        const mq = !q || [it.title, it.cat, it.tags, it.summary, it.id].join(' ').toLowerCase().includes(q);
+        return mc && mq;
+      });
+      filtered.forEach(it => {
+        const card = document.createElement('div');
+        card.className = 'book-card' + (selectedId === it.id ? ' selected' : '');
+        card.innerHTML = `<div class="book-top"><span class="book-id">${it.id} · ${it.cat}</span><span class="book-date">${it.date || ''}</span></div><div class="book-title">${it.title}</div>`;
+        card.onclick = () => { selectedId = it.id; renderList(); sendLibrarianForBook(it); };
+        el.appendChild(card);
+      });
+    }
 
-    document.getElementById('d-close').onclick = clearFocus;
-    document.getElementById('btn-reset').onclick = () => { clearFocus(); controls.autoRotate = true; flyTarget = { target: new THREE.Vector3(0, 1, 0), camPos: DEFAULT_CAM.clone() }; };
-    document.getElementById('btn-sidebar').onclick = (e) => { document.getElementById('sidebar').classList.toggle('collapsed'); e.currentTarget.classList.toggle('active'); };
-    document.getElementById('btn-recent').onclick = (e) => { recentOnly = !recentOnly; e.currentTarget.classList.toggle('active', recentOnly); applyFilter(); };
-    document.getElementById('btn-mode').onclick = (e) => { modeIdx = (modeIdx + 1) % MODES.length; const mode = MODES[modeIdx]; e.currentTarget.textContent = MODE_LABELS[mode]; cortexShell.visible = mode === 'BRAIN'; controls.autoRotate = mode !== 'LIBRARY'; };
-    document.getElementById('btn-pulse').onclick = () => { pulseParticles.forEach(p => { p.speed *= 3.2; }); bloomPass.strength = 1.85; setTimeout(() => { pulseParticles.forEach((p, idx) => { p.speed = 0.18 + (idx % 5) * 0.05; }); bloomPass.strength = 1.05; }, 1600); };
-    document.getElementById('btn-sync').onclick = loadSheetData;
-    document.getElementById('search').addEventListener('input', (e) => { searchQuery = e.target.value; applyFilter(); });
-    window.addEventListener('keydown', (e) => { if (e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); document.getElementById('search').focus(); } });
+    function showDeskCard(book) {
+      document.getElementById('dc-badge').textContent = `${book.id} · ${book.cat}`;
+      document.getElementById('dc-date').textContent = book.date || '';
+      document.getElementById('dc-title').textContent = book.title;
+      document.getElementById('dc-summary').textContent = book.summary || '尚無摘要';
+      const tagsEl = document.getElementById('dc-tags'); tagsEl.innerHTML = '';
+      (book.tags || '').split(/[,，]+/).filter(Boolean).forEach(t => {
+        const sp = document.createElement('span'); sp.className = 'desk-tag'; sp.textContent = '#' + t.trim(); tagsEl.appendChild(sp);
+      });
+      const link = document.getElementById('dc-link');
+      link.href = book.url || '#'; link.style.display = book.url ? 'inline-block' : 'none';
+      document.getElementById('desk-card').classList.add('show');
+    }
 
     function parseCSV(text) {
-      const rows = []; let row = [], cell = '', inQuotes = false;
+      const rows = []; let row = [], cell = '', q = false;
       for (let i = 0; i < text.length; i++) {
-        const ch = text[i], next = text[i + 1];
-        if (inQuotes) { if (ch === '"' && next === '"') { cell += '"'; i++; } else if (ch === '"') inQuotes = false; else cell += ch; }
-        else { if (ch === '"') inQuotes = true; else if (ch === ',') { row.push(cell.trim()); cell = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && next === '\n') i++; row.push(cell.trim()); if (row.some(Boolean)) rows.push(row); row = []; cell = ''; } else cell += ch; }
+        const c = text[i], n = text[i + 1];
+        if (q) { if (c === '"' && n === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+        else { if (c === '"') q = true; else if (c === ',') { row.push(cell.trim()); cell = ''; } else if (c === '\n' || c === '\r') { if (c === '\r' && n === '\n') i++; row.push(cell.trim()); if (row.some(Boolean)) rows.push(row); row = []; cell = ''; } else cell += c; }
       }
       if (cell || row.length) { row.push(cell.trim()); rows.push(row); }
       return rows;
     }
 
-    async function loadSheetData() {
-      const statusEl = document.getElementById('status-text'); statusEl.textContent = '正在連線 Google Sheets 同步中...';
+    async function loadSheet() {
+      const st = document.getElementById('status'); st.textContent = '正在連線 Google Sheets 同步館藏...';
       try {
         const res = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}`);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (!res.ok) throw new Error();
         const rows = parseCSV(await res.text());
-        if (rows.length < 2) throw new Error('Empty sheet');
-        const parsed = rows.slice(1).map((r, idx) => ({
-          id: r[0] || `KB-${idx + 1}`, cat: r[2] || r[1] || '未分類', title: r[4] || '未命名館藏',
-          date: r[5] || '', tags: r[6] || '', summary: r[7] || '', url: (r[8] || '').match(/https?:\/\/[^\s"]+/)?.[0] || '', status: r[9] || '已收錄'
-        })).filter(d => d.title);
-        buildGraph(parsed); statusEl.textContent = `已即時同步 ${parsed.length} 顆知識神經元`;
-      } catch (err) {
-        buildGraph(FALLBACK_DATA); statusEl.textContent = `展示模式 (${FALLBACK_DATA.length} 筆)｜開啟試算表連結檢視權限即可全量同步`;
+        if (rows.length < 2) throw new Error();
+        items = rows.slice(1).map((r, i) => ({
+          id: r[0] || `KB-${i + 1}`, cat: r[2] || r[1] || '專案與展會資料夾', title: r[4] || '未命名',
+          date: r[5] || '', tags: r[6] || '', summary: r[7] || '', url: (r[8] || '').match(/https?:\/\/[^\s"]+/)?.[0] || ''
+        })).filter(d => d.title).reverse();
+        st.textContent = `已同步 ${items.length} 本真實館藏`;
+      } catch {
+        items = FALLBACK_DATA;
+        st.textContent = `展示模式 (${items.length} 本精選)｜試算表設為連結可檢視即同步全庫`;
       }
+      renderTabs(); renderList();
     }
 
-    const clock = new THREE.Clock();
-    function animate() {
-      requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05), elapsed = clock.getElapsedTime(), mode = MODES[modeIdx];
-      let moving = false;
-      items.forEach((item, idx) => {
-        const target = mode === 'BRAIN' ? item.brainPos : mode === 'LIBRARY' ? item.libraryPos : item.galaxyPos;
-        if (item.currentPos.distanceToSquared(target) > 0.002) { item.currentPos.lerp(target, 0.075); nodeMeshes[idx].position.copy(item.currentPos); moving = true; }
-        const m = nodeMeshes[idx]; m.scale.setScalar(m.userData.baseScale * (1 + 0.07 * Math.sin(elapsed * 2.2 + idx)));
-      });
-      hubRings.forEach(hr => { hr.ring.position.copy(hr.mesh.position); hr.ring.rotation.x = elapsed * hr.speed; hr.ring.rotation.y = elapsed * hr.speed * 0.7; hr.ring.visible = hr.mesh.userData.visible; });
-      labelsGroup.children.forEach(sp => { const t = mode === 'LIBRARY' ? sp.userData.libraryPos : sp.userData.brainPos; sp.position.lerp(t, 0.075); sp.visible = mode !== 'GALAXY'; });
-      if (moving) connections.forEach(c => { c.curve = createCurve(items[c.i].currentPos, items[c.j].currentPos); c.line.geometry.setFromPoints(c.curve.getPoints(18)); });
-      pulseParticles.forEach(p => { p.t = (p.t + dt * p.speed) % 1; p.mesh.position.copy(p.conn.curve.getPoint(p.t)); p.mesh.visible = mode !== 'LIBRARY'; });
-      if (flyTarget) { controls.target.lerp(flyTarget.target, 0.08); camera.position.lerp(flyTarget.camPos, 0.08); if (camera.position.distanceTo(flyTarget.camPos) < 0.25) flyTarget = null; }
-      cortexShell.rotation.y = Math.sin(elapsed * 0.15) * 0.015;
-      controls.update(); composer.render();
-    }
+    document.getElementById('search').addEventListener('input', (e) => { searchQuery = e.target.value; renderList(); });
+    document.getElementById('btn-sync').onclick = loadSheet;
 
-    window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); composer.setSize(window.innerWidth, window.innerHeight); });
-    loadSheetData();
-    animate();
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      updateLibrarian(dt);
+      drawScene(now / 1000);
+      requestAnimationFrame(loop);
+    }
+    loadSheet();
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>
