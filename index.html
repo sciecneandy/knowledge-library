@@ -6,104 +6,50 @@
   <title>像素風知識圖書館｜小館員為您找書</title>
   <style>
     :root {
-      --bg: #1e1b2e;
-      --panel: #2a243d;
-      --card: #352e4d;
-      --border: #524873;
-      --text: #fdf6e3;
-      --muted: #b8b0cc;
-      --accent: #ffd166;
-      --green: #4ade80;
+      --bg: #181424; --panel: #241e35; --card: #302847; --border: #554978;
+      --text: #fdf6e3; --muted: #b8b0cc; --accent: #ffd166; --green: #4ade80;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: var(--bg); color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Segoe UI", sans-serif;
-      min-height: 100vh; display: flex; flex-direction: column;
-    }
-    header {
-      padding: 12px 20px; background: var(--panel); border-bottom: 2px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    }
+    body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Segoe UI", sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+    header { padding: 12px 20px; background: var(--panel); border-bottom: 2px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .title-wrap { display: flex; align-items: center; gap: 10px; }
     .title-wrap h1 { font-size: 18px; color: var(--accent); letter-spacing: 0.5px; }
     .status { font-size: 12.5px; color: var(--muted); }
-    .head-actions { display: flex; gap: 8px; align-items: center; }
-    .btn {
-      background: var(--card); color: var(--text); border: 2px solid var(--border);
-      border-radius: 10px; padding: 7px 13px; font-size: 13px; cursor: pointer; font-weight: 600;
-      transition: transform 0.1s, border-color 0.2s;
-    }
+    .btn { background: var(--card); color: var(--text); border: 2px solid var(--border); border-radius: 10px; padding: 7px 13px; font-size: 13px; cursor: pointer; font-weight: 600; transition: transform 0.1s, border-color 0.2s; }
     .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
 
-    main {
-      flex: 1; display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px;
-      padding: 16px 20px; max-width: 1440px; width: 100%; margin: 0 auto;
-    }
+    main { flex: 1; display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; padding: 16px 20px; max-width: 1460px; width: 100%; margin: 0 auto; }
     @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
 
-    .stage-box {
-      background: var(--panel); border: 3px solid var(--border); border-radius: 16px;
-      padding: 14px; display: flex; flex-direction: column; gap: 10px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
-    }
-    canvas {
-      width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 10px;
-      image-rendering: pixelated; image-rendering: crisp-edges;
-      background: #2b221e; border: 2px solid #45362e; cursor: pointer;
-    }
-    .stage-hint {
-      font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
-    }
+    .stage-box { background: var(--panel); border: 3px solid var(--border); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+    canvas { width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 10px; image-rendering: pixelated; image-rendering: crisp-edges; background: #2b221e; border: 2px solid #45362e; cursor: pointer; }
+    .stage-hint { font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
 
-    .catalog-box {
-      background: var(--panel); border: 3px solid var(--border); border-radius: 16px;
-      padding: 14px; display: flex; flex-direction: column; gap: 12px;
-      max-height: calc(100vh - 100px);
-    }
-    .search-input {
-      width: 100%; padding: 10px 14px; border-radius: 10px; border: 2px solid var(--border);
-      background: #1a1626; color: var(--text); font-size: 14px; outline: none;
-    }
+    .catalog-box { background: var(--panel); border: 3px solid var(--border); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 11px; max-height: calc(100vh - 96px); }
+    .search-input { width: 100%; padding: 10px 14px; border-radius: 10px; border: 2px solid var(--border); background: #161221; color: var(--text); font-size: 14px; outline: none; }
     .search-input:focus { border-color: var(--accent); }
     .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-    .tab {
-      background: #1a1626; color: var(--muted); border: 1.5px solid var(--border);
-      border-radius: 999px; padding: 5px 11px; font-size: 12px; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 5px;
-    }
-    .tab.active { background: var(--accent); color: #1e1b2e; border-color: var(--accent); font-weight: 700; }
+    .tab { background: #161221; color: var(--muted); border: 1.5px solid var(--border); border-radius: 999px; padding: 5px 11px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .tab.active { background: var(--accent); color: #181424; border-color: var(--accent); font-weight: 700; }
     .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 
-    .book-list {
-      flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px;
-    }
-    .book-card {
-      background: var(--card); border: 2px solid transparent; border-radius: 11px;
-      padding: 11px 13px; cursor: pointer; transition: border-color 0.15s, background 0.15s;
-    }
-    .book-card:hover { border-color: #7c6ea6; background: #3f375c; }
-    .book-card.selected { border-color: var(--accent); background: #463d66; }
+    .book-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+    .book-card { background: var(--card); border: 2px solid transparent; border-radius: 11px; padding: 10px 13px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    .book-card:hover { border-color: #7c6ea6; background: #3b3157; }
+    .book-card.selected { border-color: var(--accent); background: #463b69; }
     .book-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
     .book-id { font-size: 11.5px; font-weight: 700; color: var(--accent); }
     .book-date { font-size: 11.5px; color: var(--muted); }
     .book-title { font-size: 14px; font-weight: 600; line-height: 1.45; color: #fff; }
 
-    .desk-card {
-      background: #1a1626; border: 2px solid var(--accent); border-radius: 12px;
-      padding: 13px 15px; display: none; flex-direction: column; gap: 8px;
-    }
+    .desk-card { background: #161221; border: 2px solid var(--accent); border-radius: 12px; padding: 13px 15px; display: none; flex-direction: column; gap: 8px; }
     .desk-card.show { display: flex; }
     .desk-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .desk-badge { font-size: 11.5px; background: rgba(255,209,102,0.16); color: var(--accent); padding: 2px 9px; border-radius: 999px; }
     .desk-summary { font-size: 13px; line-height: 1.6; color: #e2dcf2; }
     .desk-tags { display: flex; flex-wrap: wrap; gap: 5px; }
     .desk-tag { font-size: 11px; background: var(--card); color: var(--muted); padding: 2px 8px; border-radius: 6px; }
-    .desk-link {
-      display: inline-block; text-align: center; text-decoration: none;
-      background: var(--green); color: #0f2417; font-weight: 700; font-size: 13.5px;
-      padding: 9px 14px; border-radius: 9px; margin-top: 2px;
-    }
+    .desk-link { display: inline-block; text-align: center; text-decoration: none; background: var(--green); color: #0f2417; font-weight: 700; font-size: 13.5px; padding: 9px 14px; border-radius: 9px; margin-top: 2px; }
     .desk-link:hover { filter: brightness(1.08); }
   </style>
 </head>
@@ -116,16 +62,14 @@
         <div id="status" class="status">正在整理書架中...</div>
       </div>
     </div>
-    <div class="head-actions">
-      <button id="btn-sync" class="btn">☁️ 同步最新館藏</button>
-    </div>
+    <div><button id="btn-sync" class="btn">☁️ 同步最新館藏</button></div>
   </header>
 
   <main>
     <section class="stage-box">
       <canvas id="libCanvas" width="480" height="320"></canvas>
       <div class="stage-hint">
-        <span>💡 點擊右邊任一本書，或直接點地圖上的書櫃，小館員就會跑去幫你拿書！</span>
+        <span>💡 點擊地圖任一書櫃或右邊書名，小館員就會跑去拿書給你！</span>
         <span id="lib-action">狀態：櫃檯待命中</span>
       </div>
     </section>
@@ -150,69 +94,72 @@
   <script>
     const SHEET_ID = '1fG1zWDgGUuRSaa16Cc7WQ0esDrQ9SpXol_FH95yUeeg';
     const SHEET_NAME = '館藏總目錄';
+    const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit`;
 
     const SHELVES = [
-      { key: '生醫與法規深度研究', label: '生醫與法規', color: '#38bdf8', x: 40,  y: 64 },
-      { key: '個人週報與系統',     label: '個人週報',   color: '#60a5fa', x: 188, y: 64 },
-      { key: 'NotebookLM 文獻庫',  label: 'NotebookLM', color: '#f472b6', x: 336, y: 64 },
-      { key: 'Granola 會議紀錄',   label: 'Granola 會議', color: '#c084fc', x: 40,  y: 184 },
-      { key: '專案與展會資料夾',   label: '專案資料夾', color: '#4ade80', x: 188, y: 184 },
-      { key: 'DeepTech 趨勢日報',  label: 'DeepTech',   color: '#facc15', x: 336, y: 184 }
+      { id: 'biomed',   label: '生醫與歐美展', color: '#38bdf8', x: 42,  y: 70 },
+      { id: 'reports',  label: '活體週報系統', color: '#60a5fa', x: 188, y: 70 },
+      { id: 'notebook', label: 'NotebookLM',   color: '#f472b6', x: 334, y: 70 },
+      { id: 'granola',  label: '科創與會議',   color: '#c084fc', x: 42,  y: 186 },
+      { id: 'projects', label: '專案與興創',   color: '#4ade80', x: 188, y: 186 },
+      { id: 'deeptech', label: 'DeepTech趨勢', color: '#facc15', x: 334, y: 186 }
     ];
+
+    function assignShelfId(it) {
+      const s = (it.source || '') + ' ' + (it.cat || '');
+      if (it.cat.includes('生醫') || it.cat.includes('MEDICA')) return 'biomed';
+      if (it.cat.includes('週報') || it.cat.includes('總索引') || it.cat.includes('系統')) return 'reports';
+      if (s.includes('NotebookLM')) return 'notebook';
+      if (s.includes('DeepTech')) return 'deeptech';
+      if (s.includes('Granola') || it.cat.includes('科創')) return 'granola';
+      return 'projects';
+    }
 
     const FALLBACK_DATA = [
-      { id:'KB-133', cat:'個人週報與系統', title:'像素風知識圖書館｜小館員互動網頁原始碼與指南', date:'2026-12-09', tags:'像素風,圖書館,小館員', summary:'極輕量 2D 像素風圖書館，由可愛小館員親自走到書櫃取書並交付。', url:'https://docs.google.com/document/d/1ZAOk2tSeEQZVOq9jNM-n_-9BUZmzNPRkYI3QHETccfw/edit?usp=drivesdk' },
-      { id:'KB-131', cat:'生醫與法規深度研究', title:'生醫與法規持續深度研究報告｜BioMed & Regulatory Living Report', date:'2026-12-07', tags:'生醫與法規,器官晶片,外泌體,TFDA,FDA,EU MDR', summary:'整合生物晶片、器官晶片與外泌體專案，持續追蹤歐盟、美國與台灣最新法規。', url:'https://docs.google.com/document/d/1ZeImCtsJMLckJwOSCD5KIn2STmQtAJS5NI3UvAJJyHg/edit?usp=drivesdk' },
-      { id:'KB-130', cat:'個人週報與系統', title:'個人每週深度研究總報｜Living Deep Research Report', date:'2026-12-07', tags:'深度研究,跨領域,每週自動更新', summary:'跨領域整合個人新筆記、會議紀錄與科技趨勢之活體週報。', url:'https://docs.google.com/document/d/1YPe5YzzTlY_-Ccp_KuQ9qiO6ARio2slkx8lyuXDqtd8/edit?usp=drivesdk' },
-      { id:'KB-129', cat:'NotebookLM 文獻庫', title:'Biochips and Human Emulation (53 份文獻)', date:'2026-12-06', tags:'器官晶片,微流體,Emulate,ISTAND', summary:'涵蓋全球器官晶片市場與 FDA ISTAND 等 53 份核心文獻。', url:'https://notebooklm.google.com/notebook/c341dab9-354c-4ea5-9896-1c308ae3e4b2' },
-      { id:'KB-105', cat:'Granola 會議紀錄', title:'成大涂庭源｜QL Platform 3D 培養與器官晶片會議審', date:'2026-10-21', tags:'器官晶片,成大,RUO,水膠', summary:'5x5/10x10 微孔陣列結合動態灌流，台灣專利獲證並走 RUO 商轉。', url:'https://docs.google.com/document/d/1OzIE6gkmmalL8YxVfdN2TppqNJSzuD06BhaZXCq9Fho/edit?usp=drivesdk' },
-      { id:'KB-112', cat:'專案與展會資料夾', title:'北醫智慧細胞工程｜多孔 PET 膜與 RhE / BBB 器官晶片', date:'2026-12-06', tags:'器官晶片,細胞片層,北醫,CDMO', summary:'RhE 表皮替代模型延伸至 BBB 晶片與細胞片層再生醫療。', url:'https://drive.google.com/file/d/1oLbLnSyTBWAqPNhX1Pb2p4uNoAkK7kKn/view?usp=drivesdk' },
-      { id:'KB-088', cat:'DeepTech 趨勢日報', title:'歐盟 EUDAMED 首四模組強制與 FDA 生成式 AI 討論文件', date:'2026-11-25', tags:'EU MDR,EUDAMED,FDA,生成式AI', summary:'歐盟 EUDAMED 自 2026-05-28 強制使用首四模組，FDA 推動生成式 AI 醫材監管。', url:'https://docs.google.com/spreadsheets/d/1fG1zWDgGUuRSaa16Cc7WQ0esDrQ9SpXol_FH95yUeeg/edit' }
+      { id:'KB-133', source:'專案與展會資料夾', cat:'個人週報與系統', title:'像素風知識圖書館｜小館員互動網頁原始碼與指南', date:'2026-12-09', tags:'像素風,圖書館,小館員', summary:'精緻像素風圖書館，可愛小館員親自走到書櫃取書並交付。', url:'https://docs.google.com/document/d/1ZAOk2tSeEQZVOq9jNM-n_-9BUZmzNPRkYI3QHETccfw/edit?usp=drivesdk' },
+      { id:'KB-131', source:'專案與展會資料夾', cat:'生醫與法規深度研究', title:'生醫與法規持續深度研究報告｜BioMed &amp; Regulatory Living Report', date:'2026-12-07', tags:'生醫與法規,器官晶片,外泌體,TFDA,FDA,EU MDR', summary:'整合生物晶片、器官晶片與外泌體專案，持續追蹤歐盟、美國與台灣最新法規。', url:'https://docs.google.com/document/d/1ZeImCtsJMLckJwOSCD5KIn2STmQtAJS5NI3UvAJJyHg/edit?usp=drivesdk' },
+      { id:'KB-130', source:'專案與展會資料夾', cat:'個人週報與系統', title:'個人每週深度研究總報｜Living Deep Research Report', date:'2026-12-07', tags:'深度研究,跨領域,每週自動更新', summary:'跨領域整合個人新筆記、會議紀錄與科技趨勢之活體週報。', url:'https://docs.google.com/document/d/1YPe5YzzTlY_-Ccp_KuQ9qiO6ARio2slkx8lyuXDqtd8/edit?usp=drivesdk' },
+      { id:'KB-129', source:'NotebookLM 筆記本', cat:'NotebookLM 研究', title:'Biochips and Human Emulation (53 份文獻)', date:'2026-12-06', tags:'器官晶片,微流體,Emulate,ISTAND', summary:'涵蓋全球器官晶片市場與 FDA ISTAND 等 53 份核心文獻。', url:'https://notebooklm.google.com/notebook/c341dab9-354c-4ea5-9896-1c308ae3e4b2' },
+      { id:'KB-105', source:'Granola 會議記錄', cat:'國科會科創計畫-徵案', title:'成大涂庭源｜QL Platform 3D 培養與器官晶片會議審', date:'2026-10-21', tags:'器官晶片,成大,RUO,水膠', summary:'5x5/10x10 微孔陣列結合動態灌流，台灣專利獲證並走 RUO 商轉。', url:'https://docs.google.com/document/d/1OzIE6gkmmalL8YxVfdN2TppqNJSzuD06BhaZXCq9Fho/edit?usp=drivesdk' },
+      { id:'KB-112', source:'專案與展會資料夾', cat:'興創競技場參賽作品', title:'北醫智慧細胞工程｜多孔 PET 膜與 RhE / BBB 器官晶片', date:'2026-12-06', tags:'器官晶片,細胞片層,北醫,CDMO', summary:'RhE 表皮替代模型延伸至 BBB 晶片與細胞片層再生醫療。', url:'https://drive.google.com/file/d/1oLbLnSyTBWAqPNhX1Pb2p4uNoAkK7kKn/view?usp=drivesdk' },
+      { id:'KB-088', source:'DeepTech 研究週報', cat:'DeepTech 趨勢', title:'歐盟 EUDAMED 首四模組強制與 FDA 生成式 AI 討論文件', date:'2026-11-25', tags:'EU MDR,EUDAMED,FDA,生成式AI', summary:'歐盟 EUDAMED 自 2026-05-28 強制使用首四模組，FDA 推動生成式 AI 醫材監管。', url: SHEET_URL }
     ];
 
-    let items = [], activeCat = 'ALL', searchQuery = '', selectedId = null;
-
-    // --- Librarian State Machine ---
+    let items = [], activeShelf = 'ALL', searchQuery = '', selectedId = null;
     const HOME = { x: 240, y: 252 };
     const lib = {
       x: HOME.x, y: HOME.y, state: 'IDLE', waypoints: [],
       targetShelf: null, pendingBook: null, holdingBook: null,
-      bubble: '歡迎光臨！點右邊書單我幫你拿 📖', timer: 0, walkFrame: 0, facing: 1
+      bubble: '歡迎光臨！點右邊書單或書櫃我幫你拿 📖', timer: 0, walkFrame: 0
     };
+    const motes = Array.from({ length: 18 }, (_, i) => ({ x: 60 + i * 22, y: 50 + (i * 19) % 180, vy: 5 + (i % 4) * 2, vx: 3 }));
+    const puffs = [];
 
-    function getShelf(cat) {
-
-      return SHELVES.find(s => s.key === cat) || SHELVES[4];
-
-    }
+    function getShelfById(id) { return SHELVES.find(s => s.id === id) || SHELVES[4]; }
 
     function sendLibrarianForBook(book) {
-      const shelf = getShelf(book.cat);
+      const shelf = getShelfById(book.shelfId);
       const px = shelf.x + 52, py = shelf.y + 48;
       const aisleX = shelf.x < 180 ? 162 : 318;
-      const wps = [];
-      if (shelf.y < 140) {
-        wps.push({ x: lib.x, y: 242 }, { x: aisleX, y: 242 }, { x: aisleX, y: 146 }, { x: px, y: 146 }, { x: px, y: py });
-      } else {
-        wps.push({ x: lib.x, y: 242 }, { x: px, y: 242 }, { x: px, y: py });
-      }
-      lib.waypoints = wps;
-      lib.targetShelf = shelf;
-      lib.pendingBook = book;
-      lib.holdingBook = null;
-      lib.state = 'WALK_TO_SHELF';
+      const wps = shelf.y < 140
+        ? [{ x: lib.x, y: 242 }, { x: aisleX, y: 242 }, { x: aisleX, y: 146 }, { x: px, y: 146 }, { x: px, y: py }]
+        : [{ x: lib.x, y: 242 }, { x: px, y: 242 }, { x: px, y: py }];
+      lib.waypoints = wps; lib.targetShelf = shelf; lib.pendingBook = book;
+      lib.holdingBook = null; lib.state = 'WALK_TO_SHELF';
       lib.bubble = `🔍 幫你找 ${book.id}！`;
       document.getElementById('lib-action').textContent = `狀態：前往「${shelf.label}」書櫃取書中…`;
     }
 
     function updateLibrarian(dt) {
       lib.timer += dt;
+      motes.forEach(m => { m.y += m.vy * dt; m.x += Math.sin(lib.timer + m.y * 0.05) * 4 * dt; if (m.y > 250) m.y = 48; });
+      for (let i = puffs.length - 1; i >= 0; i--) { puffs[i].life -= dt; if (puffs[i].life <= 0) puffs.splice(i, 1); }
+
       if (lib.state === 'WALK_TO_SHELF' || lib.state === 'WALK_TO_DESK') {
         const wp = lib.waypoints[0];
         if (!wp) {
-          if (lib.state === 'WALK_TO_SHELF') {
-            lib.state = 'PICKING'; lib.timer = 0; lib.bubble = '📖 找到了！拿下來…';
-          } else {
+          if (lib.state === 'WALK_TO_SHELF') { lib.state = 'PICKING'; lib.timer = 0; lib.bubble = '📖 找到了！拿下來…'; }
+          else {
             lib.state = 'DELIVERED'; lib.timer = 0; lib.bubble = '✨ 拿回來囉，請慢用！';
             if (lib.pendingBook) showDeskCard(lib.pendingBook);
             lib.holdingBook = null;
@@ -220,171 +167,169 @@
           }
           return;
         }
-        const dx = wp.x - lib.x, dy = wp.y - lib.y, dist = Math.hypot(dx, dy);
-        const speed = 135;
-        if (dist <= speed * dt) {
-          lib.x = wp.x; lib.y = wp.y; lib.waypoints.shift();
-        } else {
-          lib.x += (dx / dist) * speed * dt;
-          lib.y += (dy / dist) * speed * dt;
-          if (Math.abs(dx) > 1) lib.facing = dx > 0 ? 1 : -1;
+        const dx = wp.x - lib.x, dy = wp.y - lib.y, dist = Math.hypot(dx, dy), speed = 138;
+        if (dist <= speed * dt) { lib.x = wp.x; lib.y = wp.y; lib.waypoints.shift(); }
+        else {
+          lib.x += (dx / dist) * speed * dt; lib.y += (dy / dist) * speed * dt;
           lib.walkFrame += dt * 12;
+          if (Math.random() < 0.28) puffs.push({ x: lib.x, y: lib.y + 8, life: 0.35 });
         }
       } else if (lib.state === 'PICKING' && lib.timer > 0.75) {
         lib.holdingBook = lib.targetShelf ? lib.targetShelf.color : '#ffd166';
-        const shelf = lib.targetShelf;
-        const aisleX = shelf.x < 180 ? 162 : 318;
-        if (shelf.y < 140) {
-          lib.waypoints = [{ x: lib.x, y: 146 }, { x: aisleX, y: 146 }, { x: aisleX, y: 242 }, { x: HOME.x, y: 242 }, { x: HOME.x, y: HOME.y }];
-        } else {
-          lib.waypoints = [{ x: lib.x, y: 242 }, { x: HOME.x, y: 242 }, { x: HOME.x, y: HOME.y }];
-        }
-        lib.state = 'WALK_TO_DESK';
-        lib.bubble = '📦 抱回櫃檯給你！';
+        const shelf = lib.targetShelf, aisleX = shelf.x < 180 ? 162 : 318;
+        lib.waypoints = shelf.y < 140
+          ? [{ x: lib.x, y: 146 }, { x: aisleX, y: 146 }, { x: aisleX, y: 242 }, { x: HOME.x, y: 242 }, { x: HOME.x, y: HOME.y }]
+          : [{ x: lib.x, y: 242 }, { x: HOME.x, y: 242 }, { x: HOME.x, y: HOME.y }];
+        lib.state = 'WALK_TO_DESK'; lib.bubble = '📦 抱回櫃檯給你！';
         document.getElementById('lib-action').textContent = '狀態：抱著書走回借書櫃檯…';
       }
     }
 
-    // --- Pixel Art Drawing ---
-    const canvas = document.getElementById('libCanvas');
-    const ctx = canvas.getContext('2d');
+    const canvas = document.getElementById('libCanvas'), ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
-
-    function drawPixelRect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+    function rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
 
     function drawScene(now) {
-      // Wall & Windows
-      drawPixelRect(0, 0, 480, 48, '#3d314a');
-      drawPixelRect(0, 44, 480, 4, '#241c2e');
-      [75, 224, 373].forEach(wx => {
-        drawPixelRect(wx, 8, 32, 30, '#7dd3fc');
-        drawPixelRect(wx + 15, 8, 2, 30, '#3d314a');
-        drawPixelRect(wx, 22, 32, 2, '#3d314a');
+      // Striped Wallpaper & Wooden Wainscoting
+      rect(0, 0, 480, 52, '#3a2d4c');
+      for (let wx = 0; wx < 480; wx += 12) rect(wx, 0, 4, 38, '#433557');
+      rect(0, 38, 480, 12, '#5c3c24'); rect(0, 50, 480, 3, '#2d1c10');
+
+      // Grandfather Clock & Framed Paintings
+      rect(16, 8, 18, 42, '#6b4423'); rect(19, 11, 12, 12, '#fef3c7');
+      rect(21, 26, 8, 18, '#2d1c10'); rect(24 + Math.sin(now * 3) * 2, 34, 2, 8, '#ffd166');
+      [152, 314].forEach(px => { rect(px, 12, 18, 14, '#d97706'); rect(px + 2, 14, 14, 10, '#38bdf8'); rect(px + 4, 18, 6, 6, '#22c55e'); });
+
+      // 3 Arched Windows + Diagonal Sunlight Beams
+      [74, 224, 374].forEach(wx => {
+        rect(wx - 2, 6, 36, 34, '#2d1c10'); rect(wx, 8, 32, 30, '#7dd3fc');
+        rect(wx + 15, 8, 2, 30, '#475569'); rect(wx, 22, 32, 2, '#475569');
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.07)';
+        ctx.beginPath(); ctx.moveTo(wx, 38); ctx.lineTo(wx + 32, 38); ctx.lineTo(wx + 56, 118); ctx.lineTo(wx + 12, 118); ctx.closePath(); ctx.fill();
       });
-      // Wood Floor Planks
-      for (let fy = 48; fy < 320; fy += 16) {
+
+      // Warm Wood Plank Floor
+      for (let fy = 52; fy < 320; fy += 16) {
         for (let fx = 0; fx < 480; fx += 32) {
-          drawPixelRect(fx, fy, 32, 16, ((fx / 32 + fy / 16) % 2 === 0) ? '#5c4033' : '#53382c');
-          drawPixelRect(fx, fy + 15, 32, 1, '#432c22');
+          rect(fx, fy, 32, 16, ((fx / 32 + fy / 16) % 2 === 0) ? '#5c4033' : '#53382c');
+          rect(fx, fy + 15, 32, 1, '#422b20');
         }
       }
-      // Cozy Central Rug
-      drawPixelRect(145, 118, 190, 62, '#7f1d1d');
-      drawPixelRect(151, 124, 178, 50, '#991b1b');
-      drawPixelRect(155, 128, 170, 42, '#b45309');
-      drawPixelRect(159, 132, 162, 34, '#991b1b');
 
-      // Potted Pixel Plants
-      [[14, 54], [450, 54], [14, 276], [450, 276]].forEach(([px, py]) => {
-        drawPixelRect(px + 2, py + 12, 12, 10, '#b45309');
-        drawPixelRect(px, py + 4, 16, 8, '#22c55e');
-        drawPixelRect(px + 4, py, 8, 6, '#4ade80');
+      // Central Woven Rug + Sleeping Library Cat
+      rect(144, 116, 192, 60, '#7f1d1d'); rect(150, 122, 180, 48, '#b45309'); rect(154, 126, 172, 40, '#991b1b');
+      // Orange Tabby Cat on Rug
+      const cx = 240, cy = 146;
+      rect(cx - 8, cy, 14, 8, '#f59e0b'); rect(cx - 10, cy - 4, 8, 7, '#fbbf24');
+      rect(cx - 10, cy - 6, 2, 2, '#d97706'); rect(cx - 4, cy - 6, 2, 2, '#d97706');
+      rect(cx + 6, cy + 2 + Math.sin(now * 4) * 2, 5, 3, '#d97706'); // Tail wag
+      if (Math.floor(now * 1.5) % 2 === 0) { ctx.fillStyle = '#fdf6e3'; ctx.font = 'bold 8px sans-serif'; ctx.fillText('z', cx - 14, cy - 8); }
+
+      // Cozy Reading Tables on Left & Right
+      [[10, 134], [448, 134]].forEach(([tx, ty]) => {
+        rect(tx, ty, 22, 16, '#8b5a2b'); rect(tx + 4, ty + 3, 10, 6, '#fdf6e3');
+        rect(tx + 15, ty + 2, 5, 5, '#ffd166');
       });
 
-      // 6 Bookshelves
+      // Potted Plants
+      [[12, 58], [452, 58], [14, 280], [450, 280]].forEach(([px, py]) => {
+        rect(px + 2, py + 12, 12, 10, '#b45309'); rect(px, py + 4, 16, 8, '#16a34a'); rect(px + 4, py, 8, 6, '#4ade80');
+      });
+
+      // 6 Detailed Bookshelves
       const bookColors = ['#ef4444','#f59e0b','#10b981','#3b82f6','#ec4899','#eab308','#a855f7'];
       SHELVES.forEach((s, idx) => {
         const isTarget = lib.targetShelf === s && (lib.state === 'PICKING' || lib.state === 'WALK_TO_SHELF');
-        const isActiveTab = activeCat === s.key;
-        if (isTarget || isActiveTab) {
-          drawPixelRect(s.x - 3, s.y - 3, 110, 44, isTarget && Math.floor(now * 6) % 2 === 0 ? '#ffd166' : s.color);
-        }
-        drawPixelRect(s.x, s.y, 104, 38, '#6b4423');
-        drawPixelRect(s.x + 4, s.y + 4, 96, 13, '#2d1c10');
-        drawPixelRect(s.x + 4, s.y + 21, 96, 13, '#2d1c10');
-        // Colored book spines
+        const isActive = activeShelf === s.id;
+        if (isTarget || isActive) rect(s.x - 3, s.y - 3, 110, 48, isTarget && Math.floor(now * 6) % 2 === 0 ? '#ffd166' : s.color);
+        rect(s.x, s.y, 104, 42, '#6b4423'); rect(s.x - 2, s.y, 108, 4, '#8b5a2b');
+        rect(s.x + 4, s.y + 6, 96, 14, '#29180d'); rect(s.x + 4, s.y + 24, 96, 14, '#29180d');
         for (let bx = 0; bx < 92; bx += 7) {
-          drawPixelRect(s.x + 6 + bx, s.y + 6, 5, 11, bookColors[(bx + idx) % bookColors.length]);
-          drawPixelRect(s.x + 6 + bx, s.y + 23, 5, 11, bookColors[(bx + idx + 3) % bookColors.length]);
+          const h1 = 9 + ((bx + idx) % 4), h2 = 9 + ((bx + idx + 2) % 4);
+          rect(s.x + 6 + bx, s.y + 20 - h1, 5, h1, bookColors[(bx + idx) % bookColors.length]);
+          rect(s.x + 6 + bx, s.y + 38 - h2, 5, h2, bookColors[(bx + idx + 3) % bookColors.length]);
         }
-        // Clear Wooden Nameplate
-        drawPixelRect(s.x + 6, s.y - 16, 92, 14, '#1e1b2e');
-        ctx.strokeStyle = s.color; ctx.lineWidth = 1.5;
-        ctx.strokeRect(s.x + 6.5, s.y - 15.5, 91, 13);
-        ctx.fillStyle = '#fdf6e3'; ctx.font = 'bold 9.5px "Noto Sans TC", sans-serif';
+        // Trailing vine on shelf top
+        rect(s.x + 8, s.y - 2, 10, 4, '#22c55e'); rect(s.x + 12, s.y + 2, 4, 4, '#16a34a');
+        // Nameplate with live count
+        const cnt = items.filter(it => it.shelfId === s.id).length;
+        rect(s.x + 2, s.y - 17, 100, 14, '#181424');
+        ctx.strokeStyle = s.color; ctx.lineWidth = 1.5; ctx.strokeRect(s.x + 2.5, s.y - 16.5, 99, 13);
+        ctx.fillStyle = '#fdf6e3'; ctx.font = 'bold 9px "Noto Sans TC", sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(s.label, s.x + 52, s.y - 9);
+        ctx.fillText(`${s.label} (${cnt})`, s.x + 52, s.y - 10);
       });
 
-      // Service Desk
-      drawPixelRect(184, 266, 112, 26, '#8b5a2b');
-      drawPixelRect(188, 262, 104, 6, '#a47148');
-      drawPixelRect(198, 255, 10, 7, '#ffd166'); // Desk lamp
-      drawPixelRect(268, 258, 12, 4, '#cbd5e1'); // Return tray
+      // Dust motes & walking puffs
+      motes.forEach(m => rect(m.x, m.y, 2, 2, 'rgba(254, 240, 138, 0.45)'));
+      puffs.forEach(p => rect(p.x - 2, p.y, 4, 3, 'rgba(255,255,255,0.4)'));
+
+      // Service Desk + Glowing Lamp
+      rect(180, 266, 120, 28, '#7c4d25'); rect(184, 262, 112, 6, '#a47148');
+      rect(194, 254, 10, 8, '#ffd166');
+      ctx.fillStyle = 'rgba(255, 209, 102, 0.16)'; ctx.beginPath(); ctx.arc(199, 258, 16, 0, Math.PI * 2); ctx.fill();
+      rect(270, 257, 14, 5, '#cbd5e1');
 
       // Pixel Librarian
-      const bob = (lib.state === 'WALK_TO_SHELF' || lib.state === 'WALK_TO_DESK') ? Math.abs(Math.sin(lib.walkFrame)) * 3 : Math.sin(now * 3) * 0.8;
+      const walking = lib.state === 'WALK_TO_SHELF' || lib.state === 'WALK_TO_DESK';
+      const bob = walking ? Math.abs(Math.sin(lib.walkFrame)) * 3 : Math.sin(now * 3) * 0.8;
       const lx = Math.round(lib.x), ly = Math.round(lib.y - bob);
-      // Shadow
-      drawPixelRect(lx - 7, lib.y + 8, 14, 4, 'rgba(0,0,0,0.35)');
-      // Legs
-      const step = (lib.state === 'WALK_TO_SHELF' || lib.state === 'WALK_TO_DESK') ? Math.sin(lib.walkFrame) * 3 : 0;
-      drawPixelRect(lx - 5, ly + 2 + step, 4, 7, '#1e3a8a');
-      drawPixelRect(lx + 1, ly + 2 - step, 4, 7, '#1e3a8a');
-      // Apron & Shirt
-      drawPixelRect(lx - 7, ly - 8, 14, 11, '#38bdf8');
-      drawPixelRect(lx - 5, ly - 6, 10, 9, '#fef3c7');
-      // Head & Hair & Glasses
-      drawPixelRect(lx - 6, ly - 19, 12, 11, '#fde68a');
-      drawPixelRect(lx - 7, ly - 22, 14, 5, '#78350f');
-      drawPixelRect(lx - 4, ly - 15, 3, 2, '#1e1b2e');
-      drawPixelRect(lx + 1, ly - 15, 3, 2, '#1e1b2e');
-      // Holding Book
+      rect(lx - 7, lib.y + 8, 14, 4, 'rgba(0,0,0,0.35)');
+      const step = walking ? Math.sin(lib.walkFrame) * 3 : 0;
+      rect(lx - 5, ly + 2 + step, 4, 7, '#1e3a8a'); rect(lx + 1, ly + 2 - step, 4, 7, '#1e3a8a');
+      rect(lx - 7, ly - 8, 14, 11, '#38bdf8'); rect(lx - 5, ly - 6, 10, 9, '#fef3c7');
+      rect(lx - 6, ly - 19, 12, 11, '#fde68a'); rect(lx - 7, ly - 22, 14, 5, '#78350f'); rect(lx - 3, ly - 25, 6, 3, '#78350f');
+      rect(lx - 4, ly - 15, 3, 2, '#181424'); rect(lx + 1, ly - 15, 3, 2, '#181424');
       if (lib.holdingBook) {
-        drawPixelRect(lx - 6, ly - 5, 12, 8, lib.holdingBook);
-        drawPixelRect(lx - 4, ly - 3, 8, 4, '#fff');
+        rect(lx - 6, ly - 5, 12, 8, lib.holdingBook); rect(lx - 4, ly - 3, 8, 4, '#fff');
+        if (Math.floor(now * 8) % 2 === 0) rect(lx + 6, ly - 8, 3, 3, '#ffd166');
       }
 
-      // Speech Bubble
       if (lib.bubble) {
         ctx.font = 'bold 10px "Noto Sans TC", sans-serif';
-        const tw = Math.min(220, ctx.measureText(lib.bubble).width + 16);
-        const bx = Math.max(8, Math.min(472 - tw, lx - tw / 2)), by = ly - 44;
-        drawPixelRect(bx, by, tw, 18, '#fdf6e3');
-        ctx.strokeStyle = '#1e1b2e'; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, tw, 18);
-        ctx.fillStyle = '#1e1b2e'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const tw = Math.min(230, ctx.measureText(lib.bubble).width + 16);
+        const bx = Math.max(8, Math.min(472 - tw, lx - tw / 2)), by = ly - 46;
+        rect(bx, by, tw, 18, '#fdf6e3');
+        ctx.strokeStyle = '#181424'; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, tw, 18);
+        ctx.fillStyle = '#181424'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(lib.bubble, bx + tw / 2, by + 9.5);
       }
     }
 
     canvas.addEventListener('click', (e) => {
-      const rect = canvas.getBoundingClientRect();
-      const cx = (e.clientX - rect.left) * (480 / rect.width);
-      const cy = (e.clientY - rect.top) * (320 / rect.height);
-      const hit = SHELVES.find(s => cx >= s.x - 4 && cx <= s.x + 108 && cy >= s.y - 18 && cy <= s.y + 40);
+      const r = canvas.getBoundingClientRect();
+      const cx = (e.clientX - r.left) * (480 / r.width), cy = (e.clientY - r.top) * (320 / r.height);
+      const hit = SHELVES.find(s => cx >= s.x - 4 && cx <= s.x + 108 && cy >= s.y - 18 && cy <= s.y + 44);
       if (hit) {
-        activeCat = activeCat === hit.key ? 'ALL' : hit.key;
+        activeShelf = activeShelf === hit.id ? 'ALL' : hit.id;
         renderTabs(); renderList();
+        const cnt = items.filter(it => it.shelfId === hit.id).length;
         lib.targetShelf = hit;
-        lib.bubble = `📚 這裡是「${hit.label}」書櫃！`;
+        lib.bubble = activeShelf === 'ALL' ? '📚 顯示全部館藏！' : `📚 「${hit.label}」共 ${cnt} 本！`;
+        document.getElementById('lib-action').textContent = activeShelf === 'ALL' ? '篩選：全部館藏' : `篩選：「${hit.label}」(${cnt} 本)`;
       }
     });
 
-    // --- UI Rendering ---
     function renderTabs() {
       const el = document.getElementById('tabs'); el.innerHTML = '';
-      const addTab = (key, label, color) => {
+      const addTab = (id, label, color) => {
         const b = document.createElement('button');
-        b.className = 'tab' + (activeCat === key ? ' active' : '');
+        b.className = 'tab' + (activeShelf === id ? ' active' : '');
         b.innerHTML = (color ? `<span class="dot" style="background:${color}"></span>` : '') + label;
-        b.onclick = () => { activeCat = key; renderTabs(); renderList(); };
+        b.onclick = () => { activeShelf = id; renderTabs(); renderList(); };
         el.appendChild(b);
       };
       addTab('ALL', `全部 (${items.length})`, null);
       SHELVES.forEach(s => {
-        const cnt = items.filter(i => i.cat === s.key).length;
-        if (cnt > 0) addTab(s.key, `${s.label} (${cnt})`, s.color);
+        const cnt = items.filter(i => i.shelfId === s.id).length;
+        addTab(s.id, `${s.label} (${cnt})`, s.color);
       });
     }
 
     function renderList() {
       const el = document.getElementById('book-list'); el.innerHTML = '';
       const q = searchQuery.trim().toLowerCase();
-      const filtered = items.filter(it => {
-        const mc = activeCat === 'ALL' || it.cat === activeCat;
-        const mq = !q || [it.title, it.cat, it.tags, it.summary, it.id].join(' ').toLowerCase().includes(q);
-        return mc && mq;
-      });
+      const filtered = items.filter(it => (activeShelf === 'ALL' || it.shelfId === activeShelf) && (!q || [it.title, it.cat, it.source, it.tags, it.summary, it.id].join(' ').toLowerCase().includes(q)));
       filtered.forEach(it => {
         const card = document.createElement('div');
         card.className = 'book-card' + (selectedId === it.id ? ' selected' : '');
@@ -404,7 +349,8 @@
         const sp = document.createElement('span'); sp.className = 'desk-tag'; sp.textContent = '#' + t.trim(); tagsEl.appendChild(sp);
       });
       const link = document.getElementById('dc-link');
-      link.href = book.url || '#'; link.style.display = book.url ? 'inline-block' : 'none';
+      link.href = book.url || SHEET_URL;
+      link.textContent = book.url ? '📖 開啟這份資料 ↗' : '📖 在知識總目錄中開啟 ↗';
       document.getElementById('desk-card').classList.add('show');
     }
 
@@ -426,13 +372,18 @@
         if (!res.ok) throw new Error();
         const rows = parseCSV(await res.text());
         if (rows.length < 2) throw new Error();
-        items = rows.slice(1).map((r, i) => ({
-          id: r[0] || `KB-${i + 1}`, cat: r[2] || r[1] || '專案與展會資料夾', title: r[4] || '未命名',
-          date: r[5] || '', tags: r[6] || '', summary: r[7] || '', url: (r[8] || '').match(/https?:\/\/[^\s"]+/)?.[0] || ''
-        })).filter(d => d.title).reverse();
+        items = rows.slice(1).map((r, i) => {
+          const obj = {
+            id: r[0] || `KB-${i + 1}`, source: r[1] || '', cat: r[2] || r[1] || '專案與展會資料夾',
+            title: r[4] || '未命名', date: r[5] || '', tags: r[6] || '', summary: r[7] || '',
+            url: (r[8] || '').match(/https?:\/\/[^\s"]+/)?.[0] || ''
+          };
+          obj.shelfId = assignShelfId(obj);
+          return obj;
+        }).filter(d => d.title).reverse();
         st.textContent = `已同步 ${items.length} 本真實館藏`;
       } catch {
-        items = FALLBACK_DATA;
+        items = FALLBACK_DATA.map(d => ({ ...d, shelfId: assignShelfId(d) }));
         st.textContent = `展示模式 (${items.length} 本精選)｜試算表設為連結可檢視即同步全庫`;
       }
       renderTabs(); renderList();
@@ -440,14 +391,8 @@
 
     document.getElementById('search').addEventListener('input', (e) => { searchQuery = e.target.value; renderList(); });
     document.getElementById('btn-sync').onclick = loadSheet;
-
     let last = performance.now();
-    function loop(now) {
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      updateLibrarian(dt);
-      drawScene(now / 1000);
-      requestAnimationFrame(loop);
-    }
+    function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; updateLibrarian(dt); drawScene(now / 1000); requestAnimationFrame(loop); }
     loadSheet();
     requestAnimationFrame(loop);
   </script>
